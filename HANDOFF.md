@@ -17,6 +17,15 @@ Last updated December 6, 2026. Refresh this file after scope, implementation, ve
 
 Source repository: https://github.com/guardst7/say-it-here.
 
+## GitHub Pages rollout
+
+GitHub Pages uses the same Actions deployment pattern as Chord Room. The public entry point is https://guardst7.github.io/say-it-here/. The workflow on main builds the static artifact and runs the full test suite before publishing. [Deployment 47698962699](https://github.com/guardst7/say-it-here/actions/runs/47698962699) succeeded from `c1bbb2b`. All 18 local checks passed, including a cold offline reload at the project subpath. The public site passed the Chromium installability check with no sign-in and reopened offline to Care with its cached audio. The private Sites origin uses separate browser storage from GitHub Pages.
+
+## Australian voice update
+
+Settings includes male and female Australian English presets. All built-in Quick Reply and Care messages have offline Australian recordings and new Quick Replies include Thank you and Help me. The standard audio script and the Australian audio script share the same phrase definitions. Typed messages use a matching local system voice. See [voice assets](docs/VOICE_ASSETS.md) for setup and regeneration.
+
+All 24 automated checks passed, including new phrase coverage, voice selection, scripted recording coverage and a browser test of both new quick replies offline. The local build is ready for the GitHub Pages workflow. Verify the live release after push.
 ## Next checkpoint
 
-Test on the intended phone with the communicator using docs/TEST_PLAN.md. Confirm physical installation, airplane-mode startup, sound routing, and five personally relevant phrases. Keep the site's private audience for the pilot. Revisit sharing and classroom vocabulary as separate decisions.
+Test on the intended phone with the communicator using docs/TEST_PLAN.md. Confirm physical installation, airplane-mode startup, sound routing, and five personally relevant phrases. Use the public GitHub Pages URL for installs without sign-in. Revisit classroom vocabulary as a separate decision.

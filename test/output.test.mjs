@@ -74,3 +74,40 @@ test('blocked clip playback ends and reports the silent fallback', async () => {
   await Promise.resolve();
   assert.match(fixture.status.at(-1).problem, /show this message/);
 });
+
+test('Australian presets play matching bundled voices without a speech engine voice', async () => {
+  const played = [];
+  const fixture = testOutput({ makeAudio: (source) => ({
+    play: async () => { played.push(source); },
+    pause() {},
+  }) });
+  fixture.output.speak({ text: 'Thank you.', clip: 'thanks' }, 'preset:au-male');
+  fixture.output.speak({ text: 'Help me.', clip: 'help-me' }, 'preset:au-female');
+  await Promise.resolve();
+  assert.match(played[0], /audio\/au-male\/thanks\.wav$/);
+  assert.match(played[1], /audio\/au-female\/help-me\.wav$/);
+  assert.equal(fixture.spoken.length, 0);
+});
+
+test('Australian typing uses the matching local accent and gender', () => {
+  const remote = { name: 'Tim', lang: 'en-AU', voiceURI: 'remote', localService: false };
+  const karen = { name: 'Karen (Premium)', lang: 'en-AU', voiceURI: 'karen', localService: true };
+  const lee = { name: 'Lee', lang: 'en_AU', voiceURI: 'lee', localService: true };
+  const other = { name: 'Lee', lang: 'en-US', voiceURI: 'other', default: true, localService: true };
+  const fixture = testOutput({ voices: [remote, karen, other, lee] });
+  fixture.output.speak({ text: 'First message.' }, 'preset:au-male');
+  fixture.output.speak({ text: 'Second message.' }, 'preset:au-female');
+  assert.equal(fixture.spoken[0].voice, lee);
+  assert.equal(fixture.spoken[1].voice, karen);
+});
+
+test('an unmatched Australian male voice does not silently substitute a different voice', () => {
+  const fixture = testOutput({ voices: [
+    { name: 'Karen', lang: 'en-AU', voiceURI: 'au-female', localService: true },
+    { name: 'Lee', lang: 'en-AU', voiceURI: 'au-cloud', localService: false },
+    { name: 'David', lang: 'en-US', voiceURI: 'us', localService: true },
+  ] });
+  fixture.output.speak({ text: 'Private typed text.' }, 'preset:au-male');
+  assert.equal(fixture.spoken.length, 0);
+  assert.match(fixture.status.at(-1).problem, /Australian system voice/);
+});

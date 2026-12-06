@@ -3,6 +3,7 @@ import {
   readProfile, saveProfile, decodeBackup, encodeBackup, localEnglishVoices,
 } from './model.js';
 import { createOutput } from './output.js';
+import { AUSTRALIAN_VOICES, VOICE_SAMPLE, australianPreset, isAustralianVoice, matchingAustralianVoice } from './voices.js';
 
 const byId = (id) => document.getElementById(id);
 const draft = byId('draft');
@@ -144,14 +145,32 @@ function renderFavorites() {
 function renderVoiceOptions() {
   const field = byId('voice');
   const voices = localEnglishVoices(engine);
+  const preset = australianPreset(profile.voice);
   field.replaceChildren(new Option('Automatic', ''));
-  for (const voice of voices) {
-    field.add(new Option(voice.name + ' (' + voice.lang + ')', voice.voiceURI));
+  const presets = document.createElement('optgroup');
+  presets.label = 'Australian voice presets';
+  for (const option of AUSTRALIAN_VOICES) presets.append(new Option(option.label, option.id));
+  field.append(presets);
+  if (voices.length) {
+    const devices = document.createElement('optgroup');
+    devices.label = 'Voices on this device';
+    for (const voice of [...voices].sort((a, b) => Number(isAustralianVoice(b)) - Number(isAustralianVoice(a)))) {
+      devices.append(new Option(voice.name + ' (' + voice.lang + ')', voice.voiceURI));
+    }
+    field.append(devices);
   }
-  field.value = voices.some((voice) => voice.voiceURI === profile.voice) ? profile.voice : '';
-  byId('voice-status').textContent = voices.length
-    ? 'New messages use a local voice. Some preset phrases have their own audio.'
-    : 'A local English voice wasn’t found. Use Show for typed messages. Some preset phrases have their own audio.';
+  field.value = preset || voices.some((voice) => voice.voiceURI === profile.voice) ? profile.voice : '';
+  const status = byId('voice-status');
+  if (preset) {
+    const nativeVoice = matchingAustralianVoice(voices, preset);
+    status.textContent = nativeVoice
+      ? 'Built-in phrases play in Australian English. Typed messages use ' + nativeVoice.name + ' on this device.'
+      : 'Built-in Australian phrases work offline. For typed messages, download a matching Australian English system voice or choose an available device voice.';
+  } else {
+    status.textContent = voices.length
+      ? 'New messages use a local voice. Some preset phrases have their own audio.'
+      : 'Use Show for typed messages until a local English voice is available. Some preset phrases have their own audio.';
+  }
 }
 
 function renderProfile() {
@@ -344,7 +363,7 @@ for (const id of ['voice', 'size', 'autospeak']) {
 }
 byId('test-voice').addEventListener('click', () => {
   if (outputState.active) output.stop();
-  else output.speak({ text: 'Hello. This is a test of Say It Here.' }, profile.voice);
+  else output.speak(VOICE_SAMPLE, profile.voice);
 });
 engine?.addEventListener('voiceschanged', renderVoiceOptions);
 byId('export').addEventListener('click', exportBackup);
@@ -384,4 +403,3 @@ renderDraft();
 renderProfile();
 if (error) notice('backup-note', error);
 void prepareOffline();
-

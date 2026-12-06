@@ -1,9 +1,11 @@
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  defaults, validateProfile, saveProfile, readProfile, encodeBackup, decodeBackup,
+  CARE, QUICK, defaults, validateProfile, saveProfile, readProfile, encodeBackup, decodeBackup,
   localEnglishVoices, MAX_BACKUP_BYTES, MAX_FAVORITES, PROFILE_KEY,
 } from '../src/model.js';
+import { AUSTRALIAN_VOICES, VOICE_SAMPLE } from '../src/voices.js';
 
 test('starter profile and backup round-trip without draft or extra properties', () => {
   const profile = { ...defaults(), size: 'extra', draft: 'private draft' };
@@ -47,4 +49,27 @@ test('uses only explicitly local English voices', () => {
   assert.deepEqual(localEnglishVoices({ getVoices: () => [
     voice, { ...voice, localService: false }, { ...voice, lang: 'es' }, { lang: 'en' },
   ] }), [voice]);
+});
+
+
+test('both new quick replies have the exact requested wording', () => {
+  assert.equal(QUICK.find(({ label }) => label === 'Thank you').text, 'Thank you.');
+  assert.equal(QUICK.find(({ label }) => label === 'Help me').text, 'Help me.');
+});
+
+test('every scripted recording exists in each corresponding offline voice', async () => {
+  const messages = [...QUICK, ...Object.values(CARE).flat(), VOICE_SAMPLE];
+  const expected = new Set();
+  for (const message of messages) {
+    if (message.clip) expected.add(message.clip);
+    for (const preset of AUSTRALIAN_VOICES) {
+      expected.add(preset.folder + '/' + (message.australianClip ?? message.clip));
+    }
+  }
+  for (const name of expected) {
+    const bytes = await readFile(new URL('../src/audio/' + name + '.wav', import.meta.url));
+    assert.ok(bytes.length > 3000, name);
+    assert.equal(bytes.subarray(0, 4).toString(), 'RIFF', name);
+    assert.equal(bytes.subarray(8, 12).toString(), 'WAVE', name);
+  }
 });

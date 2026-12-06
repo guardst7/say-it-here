@@ -1,4 +1,5 @@
 import { localEnglishVoices } from './model.js';
+import { australianPreset, matchingAustralianVoice } from './voices.js';
 
 const SOUND_ERROR = 'Sound is unavailable. You can still show this message.';
 
@@ -46,8 +47,11 @@ export function createOutput({
     ticket.timer = schedule(fallback, 4_000);
 
     try {
-      if (message.clip) {
-        const clipURL = new URL('./audio/' + message.clip + '.wav', import.meta.url);
+      const preset = australianPreset(voiceURI);
+      const australianClip = message.australianClip ?? message.clip;
+      const clip = preset && australianClip ? preset.folder + '/' + australianClip : message.clip;
+      if (clip) {
+        const clipURL = new URL('./audio/' + clip + '.wav', import.meta.url);
         ticket.audio = makeAudio(clipURL.href);
         ticket.audio.onended = () => finish(ticket);
         ticket.audio.onerror = fallback;
@@ -55,8 +59,13 @@ export function createOutput({
         return;
       }
       const voices = localEnglishVoices(engine);
-      const voice = voices.find((candidate) => candidate.voiceURI === voiceURI)
-        ?? voices.find((candidate) => candidate.default) ?? voices[0];
+      const voice = preset ? matchingAustralianVoice(voices, preset)
+        : voices.find((candidate) => candidate.voiceURI === voiceURI)
+          ?? voices.find((candidate) => candidate.default) ?? voices[0];
+      if (preset && !voice) {
+        finish(ticket, 'A matching Australian system voice is needed for typed messages. You can still show this message.');
+        return;
+      }
       if (!voice || !Utterance || !message.text.trim()) {
         fallback();
         return;
@@ -76,4 +85,3 @@ export function createOutput({
 
   return { speak, stop };
 }
-

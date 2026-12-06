@@ -157,3 +157,49 @@ test('install manifest, cached media, and cold offline reload', async (t) => {
   await offline.getByRole('button', { name: 'Speak', exact: true }).click();
   await offline.getByRole('dialog', { name: 'Show message' }).getByRole('button', { name: 'Stop', exact: true }).waitFor();
 });
+
+test('GitHub Pages project path keeps the app and offline worker in scope', async (t) => {
+  const deployment = await serve(0, '/say-it-here/');
+  t.after(() => new Promise((resolve) => deployment.server.close(resolve)));
+  const context = await browser.newContext(devices['Pixel 7']);
+  t.after(() => context.close());
+  const page = await context.newPage();
+  const site = deployment.origin + '/say-it-here/';
+  await page.goto(site);
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  assert.equal(await page.evaluate(async () => (await navigator.serviceWorker.ready).scope), site);
+  const manifest = await (await page.request.get(site + 'manifest.webmanifest')).json();
+  assert.equal(new URL(manifest.start_url, site).href, site);
+  await context.setOffline(true);
+  await page.reload();
+  await page.getByRole('button', { name: 'Care', exact: true }).click();
+  await page.getByRole('button', { name: 'I need help now', exact: true }).click();
+  assert.equal(await page.locator('#shown-text').textContent(), 'I need help now.');
+});
+
+test('Thank you and Help me preserve the draft and Australian playback works offline', async (t) => {
+  const { page, context } = await mobile(t, { fakeSpeech: true });
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByLabel('English voice', { exact: true }).selectOption('preset:au-male');
+  await page.getByRole('button', { name: 'Type & Speak', exact: true }).click();
+  const draft = page.getByRole('textbox', { name: 'Your message' });
+  await draft.fill('Keep this draft.');
+  await context.setOffline(true);
+  const quick = page.getByRole('region', { name: 'Quick replies' });
+  const dialog = page.getByRole('dialog', { name: 'Show message' });
+  for (const [label, asset] of [['Thank you', 'thanks'], ['Help me', 'help-me']]) {
+    await quick.getByRole('button', { name: label, exact: true }).click();
+    assert.equal(await dialog.locator('#shown-text').textContent(), label + '.');
+    const clip = await page.evaluate(async (name) => {
+      const response = await fetch('./audio/au-male/' + name + '.wav', { headers: { Range: 'bytes=0-31' } });
+      const marker = new TextDecoder().decode((await response.arrayBuffer()).slice(0, 4));
+      return [response.status, marker];
+    }, asset);
+    assert.deepEqual(clip, [206, 'RIFF']);
+    await dialog.getByRole('button', { name: 'Speak', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Speak again', exact: true }).waitFor();
+    await dialog.getByRole('button', { name: 'Back', exact: true }).click();
+    assert.equal(await draft.inputValue(), 'Keep this draft.');
+  }
+});

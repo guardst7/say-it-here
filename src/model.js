@@ -10,6 +10,8 @@ export const QUICK = [
   { label: 'I’m not sure', text: 'I’m not sure.', clip: 'not-sure' },
   { label: 'Please wait', text: 'Please give me a moment.', clip: 'wait' },
   { label: 'Stop', text: 'Please stop.', clip: 'stop', tone: 'stop' },
+  { label: 'Thank you', text: 'Thank you.', clip: 'thanks' },
+  { label: 'Help me', text: 'Help me.', clip: 'help-me' },
 ];
 
 export const CARE = {
@@ -18,22 +20,22 @@ export const CARE = {
     { label: 'I am having trouble breathing', text: 'I am having trouble breathing.', clip: 'breathing' },
   ],
   needs: [
-    { label: 'Something hurts', text: 'Something hurts.' },
-    { label: 'I feel dizzy', text: 'I feel dizzy.' },
-    { label: 'I feel sick', text: 'I feel sick.' },
-    { label: 'I need the bathroom', text: 'I need the bathroom.' },
-    { label: 'Help me change position', text: 'Please help me change position.' },
-    { label: 'I need a quieter place', text: 'I need a quieter place.' },
+    { label: 'Something hurts', text: 'Something hurts.', australianClip: 'pain' },
+    { label: 'I feel dizzy', text: 'I feel dizzy.', australianClip: 'dizzy' },
+    { label: 'I feel sick', text: 'I feel sick.', australianClip: 'sick' },
+    { label: 'I need the bathroom', text: 'I need the bathroom.', australianClip: 'bathroom' },
+    { label: 'Help me change position', text: 'Please help me change position.', australianClip: 'position' },
+    { label: 'I need a quieter place', text: 'I need a quieter place.', australianClip: 'quiet' },
   ],
   questions: [
     { label: 'Stop', text: 'Please stop.', clip: 'stop', tone: 'stop' },
     { label: 'Please wait', text: 'Please give me a moment.', clip: 'wait' },
-    { label: 'Please explain', text: 'Please explain before you continue.' },
-    { label: 'Ask me directly', text: 'Please ask me directly and give me time to answer.' },
-    { label: 'I need an interpreter', text: 'I need an interpreter.' },
-    { label: 'Please repeat that', text: 'Please repeat that.' },
-    { label: 'That’s not what I meant', text: 'That’s not what I meant.' },
-    { label: 'I have a question', text: 'I have a question.' },
+    { label: 'Please explain', text: 'Please explain before you continue.', australianClip: 'explain' },
+    { label: 'Ask me directly', text: 'Please ask me directly and give me time to answer.', australianClip: 'ask-me' },
+    { label: 'I need an interpreter', text: 'I need an interpreter.', australianClip: 'interpreter' },
+    { label: 'Please repeat that', text: 'Please repeat that.', australianClip: 'repeat' },
+    { label: 'That’s not what I meant', text: 'That’s not what I meant.', australianClip: 'correction' },
+    { label: 'I have a question', text: 'I have a question.', australianClip: 'question' },
   ],
 };
 
@@ -109,4 +111,3 @@ export function decodeBackup(text) {
 export function localEnglishVoices(engine) {
   return (engine?.getVoices() ?? []).filter((voice) => voice.localService === true && /^en(?:[-_]|$)/i.test(voice.lang));
 }
-

@@ -9,3 +9,5 @@ Use Node 22 or later. Run `npm ci`, then `npm start` and open the printed localh
 The production artifact is `dist/`. Phone installation requires an HTTPS host. On iPhone, open the deployed URL in Safari, choose Share, then Add to Home Screen. On Android, open the link in Chrome, then use the menu's Install or Add to Home Screen option. In-app Settings shows offline readiness. Test display and audio on the target phone before relying on them.
 
 See [handoff](HANDOFF.md), [requirements](docs/PRD.md), [design](docs/DESIGN.md), [architecture](docs/ARCHITECTURE.md), [tests](docs/TEST_PLAN.md), and [release guide](docs/RELEASE.md).
+
+See [voice setup and recording attribution](docs/VOICE_ASSETS.md) for the Australian male and female presets.
