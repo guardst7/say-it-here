@@ -154,7 +154,8 @@ test('install manifest, cached media, and cold offline reload', async (t) => {
   await offline.getByRole('button', { name: 'I am having trouble breathing', exact: true }).click();
   assert.equal(await offline.locator('#shown-text').textContent(), 'I am having trouble breathing.');
   const clip = await offline.evaluate(async () => {
-    const response = await fetch('./audio/breathing.wav', { headers: { Range: 'bytes=0-31' } });
+    const release = new URL(document.querySelector('script[type=module]').src).search;
+    const response = await fetch('./audio/breathing.wav' + release, { headers: { Range: 'bytes=0-31' } });
     const bytes = new Uint8Array(await response.arrayBuffer());
     return { status: response.status, size: bytes.length, marker: String.fromCharCode(...bytes.slice(0,4)) };
   });
@@ -198,7 +199,8 @@ test('Thank you and Help me preserve the draft and Australian playback works off
     await quick.getByRole('button', { name: label, exact: true }).click();
     assert.equal(await dialog.locator('#shown-text').textContent(), label + '.');
     const clip = await page.evaluate(async (name) => {
-      const response = await fetch('./audio/au-male/' + name + '.mp3', { headers: { Range: 'bytes=0-31' } });
+      const release = new URL(document.querySelector('script[type=module]').src).search;
+      const response = await fetch('./audio/au-male/' + name + '.mp3' + release, { headers: { Range: 'bytes=0-31' } });
       const prefix = new Uint8Array(await response.arrayBuffer());
       return [response.status, prefix.length, prefix[0]];
     }, asset);
@@ -210,11 +212,9 @@ test('Thank you and Help me preserve the draft and Australian playback works off
   }
 });
 
-test('an update reloads the open app and preserves favorites', async (t) => {
+async function stagedSite(t) {
   const tempRoot = resolve(tmpdir());
   const directory = await mkdtemp(join(tempRoot, 'say-it-here-update-'));
-  const workerPath = join(directory, 'sw.js');
-  const htmlPath = join(directory, 'index.html');
   await cp(new URL('../dist/', import.meta.url), directory, { recursive: true });
   const deployment = await serve(0, '/say-it-here/', directory);
   const context = await browser.newContext(devices['Pixel 7']);
@@ -225,10 +225,17 @@ test('an update reloads the open app and preserves favorites', async (t) => {
       await rm(directory, { recursive: true });
     }
   });
-  const page = await context.newPage();
   const site = deployment.origin + '/say-it-here/';
+  const page = await context.newPage();
   await page.goto(site);
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  return { page, context, directory, site };
+}
+
+test('an update reloads the open app and preserves favorites', async (t) => {
+  const { page, context, directory, site } = await stagedSite(t);
+  const workerPath = join(directory, 'sw.js');
+  const htmlPath = join(directory, 'index.html');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const check = page.getByRole('button', { name: 'Check for updates' });
   await check.click();
@@ -353,4 +360,35 @@ test('one voice picker works for American, British and Australian accents', asyn
       assert.equal(await page.locator('#settings-note').isVisible(), false);
     }
   }
+});
+
+test('normal navigation loads the new release online and keeps a complete older release offline', async (t) => {
+  const { page, context, directory } = await stagedSite(t);
+  const quick = page.getByRole('region', { name: 'Quick replies' });
+  await quick.getByRole('button', { name: 'Yes', exact: true }).waitFor();
+
+  const htmlPath = join(directory, 'index.html');
+  const oldHtml = await readFile(htmlPath, 'utf8');
+  const oldVersion = /app\.js\?v=([a-f\d]+)/.exec(oldHtml)?.[1];
+  assert.ok(oldVersion, 'the built entrypoint has a release version');
+  const nextVersion = 'a1b2c3d4e5f67890';
+  assert.notEqual(nextVersion, oldVersion);
+  // Leave the worker on the old release to simulate opening just before the
+  // browser finishes installing the new worker.
+  for (const file of ['index.html', 'app.js', 'output.js', 'model.js']) {
+    const path = join(directory, file);
+    const old = await readFile(path, 'utf8');
+    const next = old.replaceAll('?v=' + oldVersion, '?v=' + nextVersion)
+      .replace("label: 'Yes', text: 'Yes.'", "label: 'Certainly', text: 'Yes.'");
+    await writeFile(path, next);
+  }
+
+  await page.reload();
+  await quick.getByRole('button', { name: 'Certainly', exact: true }).waitFor();
+  assert.equal(await page.locator('script[type=module]').getAttribute('src'), './app.js?v=' + nextVersion);
+
+  await context.setOffline(true);
+  await page.reload();
+  await quick.getByRole('button', { name: 'Yes', exact: true }).waitFor();
+  assert.equal(await page.locator('script[type=module]').getAttribute('src'), './app.js?v=' + oldVersion);
 });

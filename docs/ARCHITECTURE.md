@@ -9,7 +9,7 @@ A single static progressive web app serves HTML, CSS, JavaScript modules, icons,
 | Browser UI | Native forms, screen navigation, composer, favorites, modal Show, accessible state and input handling. |
 | Profile model | Validates settings and favorites, handles storage and backup envelope, exposes fixed phrase metadata. |
 | Output controller | Accepts a message and optional fixed clip, explicitly selects a local speech voice, arbitrates active output and cancellation. |
-| Service worker | Preloads release assets into a versioned cache. Serves the active version while offline. Waits while an older client is open before taking over. |
+| Service worker | Preloads release assets into a versioned cache. Gets the current app page on normal online opens and serves the complete active release while offline. |
 | Release build | Copies tracked source into dist and generates a content hash and exact precache list. |
 | Tests | Node tests for data and speech state. Chromium tests through Playwright for interaction, persistence, installation metadata and offline reload. |
 
@@ -21,6 +21,6 @@ Accent, voice gender, and an optional device voice are stored independently. Exp
 
 ## Release and update
 
-Use a stable domain. Serve the manifest with a manifest or JSON MIME type and modules with a JavaScript MIME type. Ensure the service worker URL can be revalidated. Publish the complete dist release as one deployment. The service worker install fails if any required asset cannot be cached, leaving the previous worker active. A fully cached release activates immediately. An open app reloads when its service-worker controller changes. Startup, returning to the app, and Check for updates can check for a release. The online refresh page can update older builds.
+Use a stable domain. Serve the manifest with a manifest or JSON MIME type and modules with a JavaScript MIME type. Ensure the service worker URL can be revalidated. Publish the complete dist release as one deployment. The service worker install fails if any required asset cannot be cached, leaving the previous worker active. Normal online navigation requests a fresh app page. CSS, modules, and recordings use release-specific URLs so the page gets assets from the corresponding release. Offline navigation falls back to the last complete cached release. A fully cached release activates immediately and an open app reloads when its controller changes.
 
 The app content and profile use separate storage mechanisms. Version 1 profiles that predate editable lists start with the built-in phrases. Earlier Australian voice settings migrate to the corresponding accent and voice selection. A restore from an earlier backup preserves current board edits when the file has no boards. Test import and update compatibility before changes to either schema or rollout behavior.

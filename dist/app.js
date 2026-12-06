@@ -2,10 +2,10 @@ import {
   BOARD_TITLES, PROFILE_KEY, MAX_BACKUP_BYTES, MAX_BOARD_PHRASES, MAX_FAVORITES, MAX_DRAFT,
   boardMessage, defaults,
   readProfile, saveProfile, decodeBackup, encodeBackup, localEnglishVoices,
-} from './model.js';
-import { createOutput } from './output.js';
-import { checkWorker, registerWorker } from './update.js';
-import { VOICE_PACKS, VOICE_SAMPLE, accentLabel, compatibleVoices, resolveVoice, voiceAccent } from './voices.js';
+} from './model.js?v=23d46e54bfea2d7f';
+import { createOutput } from './output.js?v=23d46e54bfea2d7f';
+import { checkWorker, registerWorker } from './update.js?v=23d46e54bfea2d7f';
+import { VOICE_PACKS, VOICE_SAMPLE, accentLabel, compatibleVoices, resolveVoice, voiceAccent } from './voices.js?v=23d46e54bfea2d7f';
 
 const byId = (id) => document.getElementById(id);
 const draft = byId('draft');
@@ -326,7 +326,7 @@ async function prepareOffline() {
 
     async function check(manual = false) {
       if (checking) return;
-      if (!manual && (!navigator.onLine || Date.now() - lastCheck < 60_000)) return;
+      if (!manual && (!navigator.onLine || Date.now() - lastCheck < 15_000)) return;
       checking = true;
       lastCheck = Date.now();
       button.disabled = true;
@@ -349,7 +349,9 @@ async function prepareOffline() {
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) void check();
     });
-    window.addEventListener('online', () => { void check(); });
+    for (const event of ['pageshow', 'focus', 'online']) {
+      window.addEventListener(event, () => { if (!document.hidden) void check(); });
+    }
     refreshStatus();
     button.disabled = false;
     void check();

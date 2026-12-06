@@ -2,6 +2,7 @@ import { localEnglishVoices } from './model.js';
 import { resolveVoice, voiceRecording } from './voices.js';
 
 const SOUND_ERROR = 'Sound is unavailable. You can still show this message.';
+const release = new URL(import.meta.url).searchParams.get('v');
 
 export function createOutput({
   engine = globalThis.speechSynthesis,
@@ -51,6 +52,7 @@ export function createOutput({
       const clip = voiceRecording(message, preferences, voice);
       if (clip) {
         const clipURL = new URL('./audio/' + clip, import.meta.url);
+        if (release) clipURL.searchParams.set('v', release);
         ticket.audio = makeAudio(clipURL.href);
         ticket.audio.onended = () => finish(ticket);
         ticket.audio.onerror = fallback;

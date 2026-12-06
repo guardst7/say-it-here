@@ -326,7 +326,7 @@ async function prepareOffline() {
 
     async function check(manual = false) {
       if (checking) return;
-      if (!manual && (!navigator.onLine || Date.now() - lastCheck < 60_000)) return;
+      if (!manual && (!navigator.onLine || Date.now() - lastCheck < 15_000)) return;
       checking = true;
       lastCheck = Date.now();
       button.disabled = true;
@@ -349,7 +349,9 @@ async function prepareOffline() {
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) void check();
     });
-    window.addEventListener('online', () => { void check(); });
+    for (const event of ['pageshow', 'focus', 'online']) {
+      window.addEventListener(event, () => { if (!document.hidden) void check(); });
+    }
     refreshStatus();
     button.disabled = false;
     void check();

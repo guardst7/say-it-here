@@ -29,7 +29,7 @@ All 24 automated checks passed, including new phrase coverage, voice selection, 
 
 ## Brave update behavior
 
-The worker activates as soon as a complete release is cached, matching Chord Room. An open Say It Here tab reloads when its worker changes. Settings includes Check for updates. Use the online refresh page at https://guardst7.github.io/say-it-here/refresh.html to move older installations onto this release without deleting saved phrases. All 25 checks passed with the Playwright browser suite running against desktop Brave, including an in-place update, profile retention, and the refresh page. GitHub Pages published a4a052d in [deployment 47702610511](https://github.com/guardst7/say-it-here/actions/runs/47702610511). The live refresh page, manual update check, and offline playback were verified in desktop Brave.
+The worker activates as soon as a complete release is cached, matching Chord Room. An open Say It Here tab reloads when its worker changes. Settings includes Check for updates. All 25 checks passed with the Playwright browser suite running against desktop Brave, including an in-place update, profile retention, and the refresh page. GitHub Pages published a4a052d in [deployment 47702610511](https://github.com/guardst7/say-it-here/actions/runs/47702610511). The live refresh page, manual update check, and offline playback were verified in desktop Brave.
 ## Editable phrase lists
 
 Quick Replies, Urgent Messages, What I Need, and Questions and Choices use the same editor as Favorites. Edit from the board or choose a list in Settings. Built-in phrases seed an uncustomized profile. Customized phrases and deliberately empty lists are saved locally and included in backups. Restoring a legacy backup retains the current board edits. Unchanged starter phrases keep bundled audio, while changed phrases use the local speech voice.
@@ -41,6 +41,12 @@ All 30 automated checks passed in the local release suite, with the browser chec
 Edit opens directly on the originating phrase list. Adding, changing, and removing a phrase stays in the editor, and Done returns focus to the original Edit button. Accent and voice gender now have separate controls that work together for each available English accent. American, British, and Australian starter phrases have male and female offline MP3s; other device accents and custom speech use matching local voices. Legacy Australian selections and phrase boards migrate without clearing saved data.
 
 The layout was reviewed in desktop and phone-sized Brave views, including the editor and settings. The release suite checks focus return, migrated preferences, profile backups, and offline previews for all six bundled voices.
+
+## Automatic updates on the normal app address
+
+The GitHub Pages build uses Chord Room’s network-first navigation and versioned asset URLs. Open the ordinary Say It Here URL while online to get the current release. The worker uses a complete cached build when the network is unavailable. The prior refresh address is retained for compatibility with existing bookmarks. The app continues to check on return and reloads a running tab once the new complete release activates. Browser storage stays on the same origin.
+
+All 33 automated checks passed, including an online Brave navigation receiving the latest shell and modules while the older worker was active, and offline navigation serving the older complete build.
 
 ## Next checkpoint
 
