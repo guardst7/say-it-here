@@ -11,7 +11,8 @@ const mime = {
   '.webmanifest': 'application/manifest+json', '.wav': 'audio/wav',
 };
 
-export async function serve(port = 0, basePath = '/') {
+export async function serve(port = 0, basePath = '/', directory = root) {
+  const assetRoot = resolve(directory);
   const server = createServer(async (request, response) => {
     try {
       if (!['GET', 'HEAD'].includes(request.method)) {
@@ -22,8 +23,8 @@ export async function serve(port = 0, basePath = '/') {
       const decoded = decodeURIComponent(url.pathname);
       if (!decoded.startsWith(basePath)) { response.writeHead(404).end(); return; }
       const assetPath = '/' + decoded.slice(basePath.length);
-      const filename = resolve(root, '.' + (assetPath === '/' ? '/index.html' : assetPath));
-      if (!filename.startsWith(root + sep)) { response.writeHead(404).end(); return; }
+      const filename = resolve(assetRoot, '.' + (assetPath === '/' ? '/index.html' : assetPath));
+      if (!filename.startsWith(assetRoot + sep)) { response.writeHead(404).end(); return; }
       const asset = await stat(filename);
       if (!asset.isFile() || !mime[extname(filename)]) { response.writeHead(404).end(); return; }
       response.writeHead(200, {

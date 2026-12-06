@@ -21,6 +21,6 @@ Explicit voice selection excludes remote voices and avoids implicit browser voic
 
 ## Release and update
 
-Use a stable domain. Serve the manifest with a manifest or JSON MIME type and modules with a JavaScript MIME type. Ensure the service worker URL can be revalidated. Publish the complete dist release as one deployment. The service worker install fails if any required asset cannot be cached, leaving the previous worker active. A new worker waits until old clients close. Reopening checks for a fresh release when internet is available.
+Use a stable domain. Serve the manifest with a manifest or JSON MIME type and modules with a JavaScript MIME type. Ensure the service worker URL can be revalidated. Publish the complete dist release as one deployment. The service worker install fails if any required asset cannot be cached, leaving the previous worker active. A fully cached release activates immediately. An open app reloads when its service-worker controller changes. Startup, returning to the app, and Check for updates can check for a release. The online refresh page can update older builds.
 
 The app content and profile use separate storage mechanisms. The next compatible release must be able to read version 1 profiles. Test import and update compatibility before changes to either schema or rollout behavior.

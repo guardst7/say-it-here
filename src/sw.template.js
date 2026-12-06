@@ -13,6 +13,7 @@ self.addEventListener('install', (event) => {
     try {
       // Cache.addAll commits a complete asset set or fails the install.
       await cache.addAll(Array.from(urls, (url) => new Request(url, { cache: 'reload', redirect: 'error' })));
+      await self.skipWaiting();
     } catch (error) {
       await caches.delete(cacheName);
       throw error;

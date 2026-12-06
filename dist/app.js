@@ -3,6 +3,7 @@ import {
   readProfile, saveProfile, decodeBackup, encodeBackup, localEnglishVoices,
 } from './model.js';
 import { createOutput } from './output.js';
+import { checkWorker, registerWorker } from './update.js';
 import { AUSTRALIAN_VOICES, VOICE_SAMPLE, australianPreset, isAustralianVoice, matchingAustralianVoice } from './voices.js';
 
 const byId = (id) => document.getElementById(id);
@@ -254,35 +255,68 @@ function exportBackup() {
 
 async function prepareOffline() {
   const status = byId('offline-status');
+  const button = byId('check-updates');
   if (!('serviceWorker' in navigator)) {
     status.textContent = 'Offline setup requires a supported browser and a secure connection.';
     return;
   }
+  let controller = navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    const next = navigator.serviceWorker.controller;
+    if (controller && next && controller !== next) window.location.reload();
+    controller = next;
+  });
+
   try {
-    const registration = await navigator.serviceWorker.register('./sw.js');
-    const setStatus = () => {
-      if (registration.waiting && registration.active) {
-        status.textContent = 'An update is ready. Close all Say It Here windows and reopen when you’re ready.';
-      } else if (registration.active?.state === 'activated') {
-        status.textContent = 'Offline files are ready. Test your phone in airplane mode.';
-      } else {
-        status.textContent = 'Preparing offline files…';
-      }
-    };
+    const registration = await registerWorker();
+    let checking = false;
+    let lastCheck = 0;
+
+    function refreshStatus() {
+      status.textContent = registration.active?.state === 'activated'
+        ? 'Offline files are ready. Test your phone in airplane mode.'
+        : 'Preparing offline files…';
+    }
+
     function observe(worker) {
       worker?.addEventListener('statechange', () => {
         if (worker.state === 'redundant' && !registration.active) {
-          status.textContent = 'Offline setup could not finish. Reopen the app while online and try again.';
+          status.textContent = 'Offline setup could not finish. Check your connection and try again.';
         } else {
-          setStatus();
+          refreshStatus();
         }
       });
     }
+
+    async function check(manual = false) {
+      if (checking) return;
+      if (!manual && (!navigator.onLine || Date.now() - lastCheck < 60_000)) return;
+      checking = true;
+      lastCheck = Date.now();
+      button.disabled = true;
+      if (manual) notice('update-status', 'Checking for updates…');
+      try {
+        await checkWorker(registration);
+        if (manual) notice('update-status', 'Say It Here is up to date.');
+      } catch {
+        if (manual) notice('update-status', 'Could not check for updates. Check your connection and try again.');
+      } finally {
+        checking = false;
+        button.disabled = false;
+      }
+    }
+
     observe(registration.installing);
-    observe(registration.active);
     registration.addEventListener('updatefound', () => observe(registration.installing));
-    navigator.serviceWorker.addEventListener('controllerchange', setStatus);
-    setStatus();
+    navigator.serviceWorker.addEventListener('controllerchange', refreshStatus);
+    button.addEventListener('click', () => { void check(true); });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) void check();
+    });
+    window.addEventListener('online', () => { void check(); });
+    refreshStatus();
+    button.disabled = false;
+    void check();
   } catch {
     status.textContent = 'Offline setup could not finish. Reopen the app while online and try again.';
   }

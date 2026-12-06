@@ -30,7 +30,7 @@ for (const file of (await list(source)).sort()) {
   hash.update(name + '\0');
   hash.update(content);
   if (name !== 'sw.template.js') {
-    assets.push('./' + name);
+    if (name !== 'refresh.html' && name !== 'refresh.js') assets.push('./' + name);
     await write(name, content);
   }
 }

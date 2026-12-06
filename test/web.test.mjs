@@ -1,6 +1,9 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { basename, dirname, join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
 import { serve } from '../scripts/serve.mjs';
 
 const entry = process.env.SAYIT_PLAYWRIGHT;
@@ -11,8 +14,9 @@ let local;
 before(async () => {
   local = await serve();
   const channel = process.env.SAYIT_BROWSER_CHANNEL;
+  const executablePath = process.env.SAYIT_BROWSER_PATH;
   browser = await chromium.launch({
-    ...(channel ? { channel } : {}),
+    ...(executablePath ? { executablePath } : channel ? { channel } : {}),
     args: ['--no-default-browser-check', '--no-first-run'],
   });
 });
@@ -202,4 +206,49 @@ test('Thank you and Help me preserve the draft and Australian playback works off
     await dialog.getByRole('button', { name: 'Back', exact: true }).click();
     assert.equal(await draft.inputValue(), 'Keep this draft.');
   }
+});
+
+test('an update reloads the open app and preserves favorites', async (t) => {
+  const tempRoot = resolve(tmpdir());
+  const directory = await mkdtemp(join(tempRoot, 'say-it-here-update-'));
+  const workerPath = join(directory, 'sw.js');
+  const htmlPath = join(directory, 'index.html');
+  await cp(new URL('../dist/', import.meta.url), directory, { recursive: true });
+  const deployment = await serve(0, '/say-it-here/', directory);
+  const context = await browser.newContext(devices['Pixel 7']);
+  t.after(async () => {
+    await context.close();
+    await new Promise((done) => deployment.server.close(done));
+    if (dirname(directory) === tempRoot && basename(directory).startsWith('say-it-here-update-')) {
+      await rm(directory, { recursive: true });
+    }
+  });
+  const page = await context.newPage();
+  const site = deployment.origin + '/say-it-here/';
+  await page.goto(site);
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const check = page.getByRole('button', { name: 'Check for updates' });
+  await check.click();
+  await page.getByText('Say It Here is up to date.', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Add a phrase', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Phrase' }).fill('Keep this favorite.');
+  await page.getByRole('button', { name: 'Save phrase', exact: true }).click();
+
+  const newWorker = (await readFile(workerPath, 'utf8'))
+    .replace(/const RELEASE = "[^"]+";/, 'const RELEASE = "next-test-release";');
+  const newHtml = (await readFile(htmlPath, 'utf8')).replace('<title>Say It Here</title>', '<title>Say It Here updated</title>');
+  await writeFile(htmlPath, newHtml);
+  await writeFile(workerPath, newWorker);
+  await check.click();
+  await page.waitForFunction(() => document.title === 'Say It Here updated');
+  await page.getByRole('region', { name: 'Favorites' }).getByRole('button', { name: 'Keep this favorite.' }).waitFor();
+
+  await writeFile(htmlPath, newHtml.replace('Say It Here updated</title>', 'Say It Here refreshed</title>'));
+  await writeFile(workerPath, newWorker.replace('next-test-release', 'refresh-test-release'));
+  const refresh = await context.newPage();
+  await refresh.goto(site + 'refresh.html');
+  await refresh.waitForURL(site);
+  await refresh.waitForFunction(() => document.title === 'Say It Here refreshed');
+  await refresh.getByRole('region', { name: 'Favorites' }).getByRole('button', { name: 'Keep this favorite.' }).waitFor();
 });

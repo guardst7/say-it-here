@@ -25,7 +25,11 @@ GitHub Pages uses the same Actions deployment pattern as Chord Room. The public 
 
 Settings includes male and female Australian English presets. All built-in Quick Reply and Care messages have offline Australian recordings and new Quick Replies include Thank you and Help me. The standard audio script and the Australian audio script share the same phrase definitions. Typed messages use a matching local system voice. See [voice assets](docs/VOICE_ASSETS.md) for setup and regeneration.
 
-All 24 automated checks passed, including new phrase coverage, voice selection, scripted recording coverage and a browser test of both new quick replies offline. The local build is ready for the GitHub Pages workflow. Verify the live release after push.
+All 24 automated checks passed, including new phrase coverage, voice selection, scripted recording coverage and a browser test of both new quick replies offline. GitHub Pages published commit ff46992 in [deployment 47701567200](https://github.com/guardst7/say-it-here/actions/runs/47701567200). A fresh Chromium session reopened the public app offline and played Thank you and Help me with both Australian presets. Device-provided voices for typed messages still need physical phone verification.
+
+## Brave update behavior
+
+The worker activates as soon as a complete release is cached, matching Chord Room. An open Say It Here tab reloads when its worker changes. Settings includes Check for updates. Use the online refresh page at https://guardst7.github.io/say-it-here/refresh.html to move older installations onto this release without deleting saved phrases. All 25 checks passed with the Playwright browser suite running against desktop Brave, including an in-place update, profile retention, and the refresh page. Verify GitHub Pages after pushing.
 ## Next checkpoint
 
 Test on the intended phone with the communicator using docs/TEST_PLAN.md. Confirm physical installation, airplane-mode startup, sound routing, and five personally relevant phrases. Use the public GitHub Pages URL for installs without sign-in. Revisit classroom vocabulary as a separate decision.
