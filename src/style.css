@@ -80,9 +80,9 @@ textarea::placeholder { color: #597074; }
 .settings-block label, dialog label { font-weight: 650; }
 .check { display: flex; gap: .6rem; align-items: center; min-height: 3rem; }
 .check input { width: 1.4rem; height: 1.4rem; margin: .5rem; accent-color: var(--primary); flex: none; }
-.favorite-list { margin: 0; padding: 0; list-style: none; display: grid; gap: .45rem; }
-.favorite-list li { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; padding: .45rem; border: 1px solid var(--edge); border-radius: .65rem; gap: .4rem; }
-.favorite-list li > span { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; }
+.phrase-list { margin: 0; padding: 0; list-style: none; display: grid; gap: .45rem; }
+.phrase-list li { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; padding: .45rem; border: 1px solid var(--edge); border-radius: .65rem; gap: .4rem; }
+.phrase-list li > span { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; }
 .notice { color: #18463e; background: #eaf3f0; padding: .65rem .85rem; border-radius: .65rem; }
 dialog { max-width: min(34rem, calc(100% - 2rem)); max-height: calc(100% - 2rem); color: var(--ink); background: var(--paper); border: 1px solid var(--edge); border-radius: 1rem; padding: 1.25rem; }
 dialog::backdrop { background: #142c33a9; }

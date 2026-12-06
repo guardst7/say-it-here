@@ -2,7 +2,8 @@ export const PROFILE_KEY = 'say-it-here.profile';
 export const MAX_DRAFT = 1000;
 export const MAX_PHRASE = 160;
 export const MAX_FAVORITES = 24;
-export const MAX_BACKUP_BYTES = 32768;
+export const MAX_BOARD_PHRASES = 24;
+export const MAX_BACKUP_BYTES = 262144;
 
 export const QUICK = [
   { label: 'Yes', text: 'Yes.', clip: 'yes', tone: 'yes' },
@@ -39,12 +40,38 @@ export const CARE = {
   ],
 };
 
+export const BOARD_TITLES = {
+  quick: 'Quick replies',
+  urgent: 'Urgent messages',
+  needs: 'What I need',
+  questions: 'Questions and choices',
+};
+
+const STARTER_MESSAGES = { quick: QUICK, ...CARE };
+
+function starterId(message) {
+  return 'starter-' + (message.clip ?? message.australianClip);
+}
+
+function defaultBoards() {
+  return Object.fromEntries(Object.entries(STARTER_MESSAGES).map(([board, messages]) => [
+    board, messages.map((message) => ({ id: starterId(message), text: message.text })),
+  ]));
+}
+
+export function boardMessage(board, phrase) {
+  // A recording belongs to the exact starter phrase. Edits use the composer voice.
+  return STARTER_MESSAGES[board].find((message) => starterId(message) === phrase.id
+    && message.text === phrase.text) ?? phrase;
+}
+
 export function defaults() {
   return {
     version: 1,
     voice: '',
     size: 'standard',
     autospeak: false,
+    boards: defaultBoards(),
     favorites: [
       { id: 'starter-type', text: 'I use this phone to communicate.' },
       { id: 'starter-time', text: 'Please give me time to answer.' },
@@ -54,27 +81,44 @@ export function defaults() {
   };
 }
 
-export function validateProfile(value) {
+function validatePhrases(items, limit, group) {
+  if (!Array.isArray(items) || items.length > limit) {
+    throw new Error('The profile contains an invalid phrase list for ' + group + '.');
+  }
+  const ids = new Set();
+  const phrases = new Set();
+  return items.map((item) => {
+    if (!item || typeof item.id !== 'string' || !/^[a-zA-Z0-9-]{1,64}$/.test(item.id)
+      || typeof item.text !== 'string' || !item.text.trim() || item.text.length > MAX_PHRASE) {
+      throw new Error('The profile contains an invalid phrase in ' + group + '.');
+    }
+    const text = item.text.trim();
+    const key = text.toLowerCase();
+    if (ids.has(item.id) || phrases.has(key)) throw new Error('Two entries contain the same phrase or ID in ' + group + '.');
+    ids.add(item.id);
+    phrases.add(key);
+    return { id: item.id, text };
+  });
+}
+
+export function validateProfile(value, legacyBoards) {
   if (!value || value.version !== 1 || !['standard', 'large', 'extra'].includes(value.size)
     || typeof value.autospeak !== 'boolean' || typeof value.voice !== 'string' || value.voice.length > 512
     || !Array.isArray(value.favorites) || value.favorites.length > MAX_FAVORITES) {
     throw new Error('This file does not contain a supported Say It Here profile.');
   }
-  const ids = new Set();
-  const phrases = new Set();
-  const favorites = value.favorites.map((item) => {
-    if (!item || typeof item.id !== 'string' || !/^[a-zA-Z0-9-]{1,64}$/.test(item.id)
-      || typeof item.text !== 'string' || !item.text.trim() || item.text.length > MAX_PHRASE) {
-      throw new Error('The profile contains an invalid favorite.');
-    }
-    const cleaned = item.text.trim();
-    const key = cleaned.toLowerCase();
-    if (ids.has(item.id) || phrases.has(key)) throw new Error('Two favorites contain the same phrase or ID.');
-    ids.add(item.id);
-    phrases.add(key);
-    return { id: item.id, text: cleaned };
-  });
-  return { version: 1, voice: value.voice, size: value.size, autospeak: value.autospeak, favorites };
+  const savedBoards = value.boards === undefined ? (legacyBoards ?? defaultBoards()) : value.boards;
+  const boards = Object.fromEntries(Object.entries(BOARD_TITLES).map(([board, title]) => [
+    board, validatePhrases(savedBoards?.[board], MAX_BOARD_PHRASES, title),
+  ]));
+  return {
+    version: 1,
+    voice: value.voice,
+    size: value.size,
+    autospeak: value.autospeak,
+    favorites: validatePhrases(value.favorites, MAX_FAVORITES, 'Favorites'),
+    boards,
+  };
 }
 
 export function readProfile(storage) {
@@ -96,7 +140,7 @@ export function encodeBackup(profile) {
   return JSON.stringify({ format: 'say-it-here', profile: validateProfile(profile) }, null, 2);
 }
 
-export function decodeBackup(text) {
+export function decodeBackup(text, legacyBoards) {
   if (new TextEncoder().encode(text).length > MAX_BACKUP_BYTES) throw new Error('This backup is too large.');
   let file;
   try {
@@ -105,7 +149,7 @@ export function decodeBackup(text) {
     throw new Error('Choose a valid Say It Here backup file.');
   }
   if (file?.format !== 'say-it-here') throw new Error('Choose a valid Say It Here backup file.');
-  return validateProfile(file.profile);
+  return validateProfile(file.profile, legacyBoards);
 }
 
 export function localEnglishVoices(engine) {

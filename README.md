@@ -2,6 +2,10 @@
 
 An installable, offline-capable Type & Speak web app for nearby conversations. Type a message or tap a phrase, then show it in large text or play it aloud. Care provides quick access to first-person requests and symptom language.
 
+## Personalize phrases
+
+Tap **Edit** beside Quick Replies, Favorites, Urgent Messages, What I Need, or Questions and Choices. You can also choose a list in **Settings → Edit phrases**. Add, edit, and remove phrases on the device. A new or edited phrase uses the device voice for speech. Download a backup from Settings to move your boards and favorites to another device.
+
 ## Run locally
 
 Use Node 22 or later. Run `npm ci`, then `npm start` and open the printed localhost URL. Run `npx playwright install chromium` if you do not have a local Chrome installation. Run `npm run check` to build and run automated checks. Set `SAYIT_BROWSER_CHANNEL=chrome` to use installed Chrome for browser tests.

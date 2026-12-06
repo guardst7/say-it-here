@@ -129,7 +129,7 @@ test('valid backup requires confirmation and replaces settings atomically', asyn
   };
   const file = { name: 'valid.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) };
   await page.locator('#backup-file').setInputFiles(file);
-  await page.getByRole('dialog', { name: 'Replace your settings and favorites?' }).getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('dialog', { name: 'Restore settings and phrases?' }).getByRole('button', { name: 'Cancel' }).click();
   assert.equal(await page.getByLabel('Message size').inputValue(), 'standard');
   await page.locator('#backup-file').setInputFiles(file);
   await page.getByRole('button', { name: 'Restore backup', exact: true }).click();
@@ -251,4 +251,74 @@ test('an update reloads the open app and preserves favorites', async (t) => {
   await refresh.waitForURL(site);
   await refresh.waitForFunction(() => document.title === 'Say It Here refreshed');
   await refresh.getByRole('region', { name: 'Favorites' }).getByRole('button', { name: 'Keep this favorite.' }).waitFor();
+});
+
+test('each Quick Replies and Care list can be edited from its own screen', async (t) => {
+  const { page } = await mobile(t, { fakeSpeech: true });
+  const edit = page.getByRole('region', { name: 'Edit phrases' });
+  const message = page.getByRole('dialog', { name: 'Show message' });
+  const talk = page.getByRole('button', { name: 'Type & Speak', exact: true });
+  for (const [id, title, original, replacement] of [
+    ['quick', 'Quick replies', 'Help me.', 'I need a minute.'],
+    ['urgent', 'Urgent messages', 'I need help now.', 'Please ask someone to come over.'],
+    ['needs', 'What I need', 'I need the bathroom.', 'I need my glasses.'],
+    ['questions', 'Questions and choices', 'I have a question.', 'Can you show me where to wait?'],
+  ]) {
+    const screen = id === 'quick' ? talk : page.getByRole('button', { name: 'Care', exact: true });
+    await screen.click();
+    const region = page.getByRole('region', { name: title, exact: true });
+    await region.getByRole('button', { name: 'Edit ' + title, exact: true }).click();
+    assert.equal(await edit.getByLabel('List to edit').inputValue(), id);
+    await edit.getByRole('button', { name: 'Edit phrase: ' + original, exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Edit phrase' });
+    await dialog.getByRole('textbox', { name: 'Phrase' }).fill(replacement);
+    await dialog.getByRole('button', { name: 'Save phrase' }).click();
+    await screen.click();
+    await region.getByRole('button', { name: replacement, exact: true }).click();
+    assert.equal(await message.locator('#shown-text').textContent(), replacement);
+    if (id === 'urgent') {
+      await message.getByRole('button', { name: 'Speak', exact: true }).click();
+      await page.waitForFunction(() => window.testSpoken.length === 1);
+      assert.equal(await page.evaluate(() => window.testSpoken[0].text), replacement);
+    }
+    await message.getByRole('button', { name: 'Back', exact: true }).click();
+  }
+  await page.reload();
+  await page.getByRole('button', { name: 'Care', exact: true }).click();
+  await page.getByRole('button', { name: 'I need my glasses.', exact: true }).waitFor();
+});
+
+test('new board phrases can be added offline, backed up, removed and restored', async (t) => {
+  const { page, context } = await mobile(t);
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByLabel('List to edit').selectOption('quick');
+  const phrase = 'Please face me when you talk.';
+  await page.getByRole('button', { name: 'Add a phrase' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add a phrase' });
+  await dialog.getByRole('textbox', { name: 'Phrase' }).fill(phrase);
+  await dialog.getByRole('button', { name: 'Save phrase' }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download backup', exact: true }).click(),
+  ]);
+  const chunks = [];
+  for await (const chunk of await download.createReadStream()) chunks.push(chunk);
+  const file = { name: 'board-backup.json', mimeType: 'application/json', buffer: Buffer.concat(chunks) };
+  const backup = JSON.parse(file.buffer);
+  assert.ok(backup.profile.boards.quick.some((entry) => entry.text === phrase));
+  await page.getByRole('button', { name: 'Remove phrase: ' + phrase, exact: true }).click();
+  await page.getByRole('button', { name: 'Remove phrase', exact: true }).click();
+  assert.equal(await page.getByRole('button', { name: 'Edit phrase: ' + phrase, exact: true }).count(), 0);
+  await page.locator('#backup-file').setInputFiles(file);
+  await page.getByRole('button', { name: 'Restore backup', exact: true }).click();
+  await page.getByRole('button', { name: 'Type & Speak', exact: true }).click();
+  const draft = page.getByRole('textbox', { name: 'Your message' });
+  await draft.fill('Keep this draft.');
+  const quick = page.getByRole('region', { name: 'Quick replies' });
+  await quick.getByRole('button', { name: phrase, exact: true }).click();
+  assert.equal(await page.locator('#shown-text').textContent(), phrase);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  assert.equal(await draft.inputValue(), 'Keep this draft.');
 });

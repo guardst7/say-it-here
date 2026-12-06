@@ -15,7 +15,7 @@ A single static progressive web app serves HTML, CSS, JavaScript modules, icons,
 
 ## Data and trust boundaries
 
-A single versioned localStorage record contains preferences and up to 24 short favorites. This bounded record keeps write and restore atomic and avoids a database for a small profile. Draft, current Show text and playback state live in memory. Backup JSON is size-limited structurally validated plain text. It may contain personal phrases. Reject unknown versions and validate duplicates before saving. A storage failure leaves the existing profile in place. Render user-originated strings with text APIs.
+A single versioned localStorage record contains preferences, up to 24 favorites, and up to 24 phrases in each of the four editable Quick Replies and Care lists. This bounded record keeps write and restore atomic and avoids a database for a small profile. Draft, current Show text and playback state live in memory. Backup JSON is size-limited structurally validated plain text. It may contain personal phrases. Reject unknown versions and validate duplicates before saving. A storage failure leaves the existing profile in place. Render user-originated strings with text APIs.
 
 Explicit voice selection excludes remote voices and avoids implicit browser voice choice. Use locally generated clips for fixed phrases and avoid sending custom text to speech services. Private browsing, OS data clearing, uninstall, host identity or browser-origin changes can affect persistence. The app requests no special permissions. No user text appears in navigation URLs or outgoing fetches. An HTTPS host may still retain standard HTTP access logs.
 
@@ -23,4 +23,4 @@ Explicit voice selection excludes remote voices and avoids implicit browser voic
 
 Use a stable domain. Serve the manifest with a manifest or JSON MIME type and modules with a JavaScript MIME type. Ensure the service worker URL can be revalidated. Publish the complete dist release as one deployment. The service worker install fails if any required asset cannot be cached, leaving the previous worker active. A fully cached release activates immediately. An open app reloads when its service-worker controller changes. Startup, returning to the app, and Check for updates can check for a release. The online refresh page can update older builds.
 
-The app content and profile use separate storage mechanisms. The next compatible release must be able to read version 1 profiles. Test import and update compatibility before changes to either schema or rollout behavior.
+The app content and profile use separate storage mechanisms. Version 1 profiles that predate editable lists start with the built-in phrases. A restore from an earlier backup preserves current board edits when the file has no boards. Test import and update compatibility before changes to either schema or rollout behavior.

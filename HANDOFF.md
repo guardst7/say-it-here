@@ -29,7 +29,13 @@ All 24 automated checks passed, including new phrase coverage, voice selection, 
 
 ## Brave update behavior
 
-The worker activates as soon as a complete release is cached, matching Chord Room. An open Say It Here tab reloads when its worker changes. Settings includes Check for updates. Use the online refresh page at https://guardst7.github.io/say-it-here/refresh.html to move older installations onto this release without deleting saved phrases. All 25 checks passed with the Playwright browser suite running against desktop Brave, including an in-place update, profile retention, and the refresh page. Verify GitHub Pages after pushing.
+The worker activates as soon as a complete release is cached, matching Chord Room. An open Say It Here tab reloads when its worker changes. Settings includes Check for updates. Use the online refresh page at https://guardst7.github.io/say-it-here/refresh.html to move older installations onto this release without deleting saved phrases. All 25 checks passed with the Playwright browser suite running against desktop Brave, including an in-place update, profile retention, and the refresh page. GitHub Pages published a4a052d in [deployment 47702610511](https://github.com/guardst7/say-it-here/actions/runs/47702610511). The live refresh page, manual update check, and offline playback were verified in desktop Brave.
+## Editable phrase lists
+
+Quick Replies, Urgent Messages, What I Need, and Questions and Choices use the same editor as Favorites. Edit from the board or choose a list in Settings. Built-in phrases seed an uncustomized profile. Customized phrases and deliberately empty lists are saved locally and included in backups. Restoring a legacy backup retains the current board edits. Unchanged starter phrases keep bundled audio, while changed phrases use the local speech voice.
+
+All 30 automated checks passed in the local release suite, with the browser checks using desktop Brave. Checks cover editing all four boards, offline changes, backup and restore, compatibility, and speech using the revised wording. Verify the GitHub Pages release after pushing.
+
 ## Next checkpoint
 
 Test on the intended phone with the communicator using docs/TEST_PLAN.md. Confirm physical installation, airplane-mode startup, sound routing, and five personally relevant phrases. Use the public GitHub Pages URL for installs without sign-in. Revisit classroom vocabulary as a separate decision.

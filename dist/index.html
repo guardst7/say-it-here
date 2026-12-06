@@ -55,11 +55,12 @@
       </section>
       <div class="phrases">
         <section class="panel" aria-labelledby="quick-title">
-          <h2 id="quick-title">Quick replies</h2>
+          <div class="section-heading"><h2 id="quick-title">Quick replies</h2><button type="button" class="text-button" data-edit-board="quick" aria-label="Edit Quick replies">Edit</button></div>
           <div class="tile-grid" id="quick-tiles"></div>
+          <p id="no-quick" class="muted" hidden>No phrases yet.</p>
         </section>
         <section class="panel" aria-labelledby="favorites-title">
-          <div class="section-heading"><h2 id="favorites-title">Favorites</h2><button type="button" class="text-button" id="edit-favorites">Edit</button></div>
+          <div class="section-heading"><h2 id="favorites-title">Favorites</h2><button type="button" class="text-button" data-edit-board="favorites" aria-label="Edit Favorites">Edit</button></div>
           <div class="tile-grid" id="favorite-tiles"></div>
           <p id="no-favorites" class="muted" hidden>Add the phrases you use most.</p>
         </section>
@@ -70,12 +71,21 @@
     <div class="page-heading"><h1 id="care-title" tabindex="-1">Care</h1><p>Choose what you want someone nearby to know.</p></div>
     <div class="care-layout">
       <section class="panel urgent" aria-labelledby="urgent-title">
-        <h2 id="urgent-title">Urgent messages</h2>
+        <div class="section-heading"><h2 id="urgent-title">Urgent messages</h2><button type="button" class="text-button" data-edit-board="urgent" aria-label="Edit Urgent messages">Edit</button></div>
         <div class="care-grid" id="urgent-tiles"></div>
+        <p id="no-urgent" class="muted" hidden>No phrases yet.</p>
         <p class="muted">For emergency services, use your phone’s emergency functions or ask someone nearby.</p>
       </section>
-      <section class="panel" aria-labelledby="needs-title"><h2 id="needs-title">What I need</h2><div class="care-grid" id="needs-tiles"></div></section>
-      <section class="panel" aria-labelledby="questions-title"><h2 id="questions-title">Questions and choices</h2><div class="care-grid" id="questions-tiles"></div></section>
+      <section class="panel" aria-labelledby="needs-title">
+        <div class="section-heading"><h2 id="needs-title">What I need</h2><button type="button" class="text-button" data-edit-board="needs" aria-label="Edit What I need">Edit</button></div>
+        <div class="care-grid" id="needs-tiles"></div>
+        <p id="no-needs" class="muted" hidden>No phrases yet.</p>
+      </section>
+      <section class="panel" aria-labelledby="questions-title">
+        <div class="section-heading"><h2 id="questions-title">Questions and choices</h2><button type="button" class="text-button" data-edit-board="questions" aria-label="Edit Questions and choices">Edit</button></div>
+        <div class="care-grid" id="questions-tiles"></div>
+        <p id="no-questions" class="muted" hidden>No phrases yet.</p>
+      </section>
     </div>
   </section>
   <section id="page-settings" aria-labelledby="settings-title" hidden>
@@ -92,10 +102,20 @@
         <select id="size"><option value="standard">Standard</option><option value="large">Larger</option><option value="extra">Largest</option></select>
         <label class="check"><input id="autospeak" type="checkbox"> Speak quick replies, favorites, and Care phrases on selection</label>
       </section>
-      <section class="panel settings-block" id="favorite-settings" aria-labelledby="favorite-settings-title">
-        <h2 id="favorite-settings-title" tabindex="-1">Favorite phrases</h2>
-        <ul class="favorite-list" id="favorite-list"></ul>
-        <button type="button" class="secondary" id="add-favorite">Add a phrase</button>
+      <section class="panel settings-block" aria-labelledby="phrase-settings-title">
+        <h2 id="phrase-settings-title" tabindex="-1">Edit phrases</h2>
+        <label for="board-to-edit">List to edit</label>
+        <select id="board-to-edit">
+          <option value="favorites">Favorites</option>
+          <option value="quick">Quick replies</option>
+          <option value="urgent">Urgent messages</option>
+          <option value="needs">What I need</option>
+          <option value="questions">Questions and choices</option>
+        </select>
+        <ul class="phrase-list" id="phrase-list"></ul>
+        <p id="no-editor-phrases" class="muted" hidden>No phrases yet.</p>
+        <button type="button" class="secondary" id="add-phrase">Add a phrase</button>
+        <p id="phrase-editor-status" class="notice" role="status" hidden></p>
       </section>
       <section class="panel settings-block" aria-labelledby="install-title">
         <h2 id="install-title" tabindex="-1">Install and use offline</h2>
@@ -109,7 +129,7 @@
       </section>
       <section class="panel settings-block" aria-labelledby="privacy-title">
         <h2 id="privacy-title">Storage and backup</h2>
-        <p>Favorites and settings stay in this browser. Drafts are cleared when you close or reload the app.</p>
+        <p>Saved phrases and settings stay in this browser. Drafts are cleared when you close or reload the app.</p>
         <p class="muted">A backup file can include personal phrases. Save it somewhere private.</p>
         <div class="actions">
           <button type="button" class="secondary" id="export">Download backup</button>
@@ -132,13 +152,13 @@
     </div>
   </div>
 </dialog>
-<dialog id="favorite-dialog" aria-labelledby="favorite-dialog-title">
-  <form id="favorite-form">
-    <h2 id="favorite-dialog-title">Add a phrase</h2>
+<dialog id="phrase-dialog" aria-labelledby="phrase-dialog-title">
+  <form id="phrase-form">
+    <h2 id="phrase-dialog-title">Add a phrase</h2>
     <label for="phrase">Phrase</label>
     <textarea id="phrase" rows="3" maxlength="160" required autocomplete="off" spellcheck="false" placeholder="Please write that down."></textarea>
-    <p id="favorite-note" class="notice" hidden></p>
-    <div class="actions"><button type="button" class="quiet" data-close="favorite-dialog">Cancel</button><button class="primary" type="submit">Save phrase</button></div>
+    <p id="phrase-note" class="notice" hidden></p>
+    <div class="actions"><button type="button" class="quiet" data-close="phrase-dialog">Cancel</button><button class="primary" type="submit">Save phrase</button></div>
   </form>
 </dialog>
 <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-description">

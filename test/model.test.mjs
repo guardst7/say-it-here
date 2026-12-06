@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  CARE, QUICK, defaults, validateProfile, saveProfile, readProfile, encodeBackup, decodeBackup,
+  CARE, QUICK, boardMessage, defaults, validateProfile, saveProfile, readProfile, encodeBackup, decodeBackup,
   localEnglishVoices, MAX_BACKUP_BYTES, MAX_FAVORITES, PROFILE_KEY,
 } from '../src/model.js';
 import { AUSTRALIAN_VOICES, VOICE_SAMPLE } from '../src/voices.js';
@@ -72,4 +72,41 @@ test('every scripted recording exists in each corresponding offline voice', asyn
     assert.equal(bytes.subarray(0, 4).toString(), 'RIFF', name);
     assert.equal(bytes.subarray(8, 12).toString(), 'WAVE', name);
   }
+});
+
+test('old profiles and backups populate starter boards without dropping favorites', () => {
+  const { boards, ...old } = defaults();
+  old.favorites = [{ id: 'existing', text: 'Keep my existing phrase.' }];
+  assert.deepEqual(validateProfile(old), { ...old, boards });
+  const customBoards = { ...boards, quick: [] };
+  const backup = JSON.stringify({ format: 'say-it-here', profile: old });
+  assert.deepEqual(decodeBackup(backup, customBoards).boards, customBoards);
+});
+
+test('all custom phrase lists round-trip and reject malformed data', () => {
+  const profile = defaults();
+  for (const board of Object.keys(profile.boards)) {
+    profile.boards[board] = [{ id: 'custom', text: '  My phrase for ' + board + '.  ' }];
+  }
+  profile.boards.urgent = [];
+  const restored = decodeBackup(encodeBackup(profile));
+  assert.deepEqual(restored.boards.urgent, []);
+  assert.equal(restored.boards.quick[0].text, 'My phrase for quick.');
+  assert.equal(restored.boards.needs[0].text, 'My phrase for needs.');
+  assert.equal(restored.boards.questions[0].text, 'My phrase for questions.');
+  assert.throws(() => validateProfile({ ...profile, boards: { ...profile.boards, urgent: null } }), /Urgent messages/);
+  assert.throws(() => validateProfile({
+    ...profile, boards: { ...profile.boards, quick: [{ id: 'a', text: 'Hello' }, { id: 'b', text: 'hello' }] },
+  }), /same phrase/);
+});
+
+test('changing a starter phrase removes the old label and its offline audio', () => {
+  const saved = defaults().boards.urgent[0];
+  assert.equal(boardMessage('urgent', saved).clip, 'help');
+  const edited = { ...saved, text: 'Please ask someone to come over.' };
+  assert.deepEqual(boardMessage('urgent', edited), edited);
+  const imported = validateProfile({ ...defaults(), boards: { ...defaults().boards, urgent: [
+    { ...edited, clip: 'help', label: 'Misleading', australianClip: 'breathing' },
+  ] } });
+  assert.deepEqual(boardMessage('urgent', imported.boards.urgent[0]), edited);
 });

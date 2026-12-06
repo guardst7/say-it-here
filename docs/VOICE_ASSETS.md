@@ -2,7 +2,7 @@
 
 ## Using the voices
 
-Choose **Settings → English voice → Australian English (male)** or **Australian English (female)** and tap **Test sound**. The Australian presets include audio for every built-in Quick Reply and Care message. The recordings are cached during offline setup. Thank you and Help me are also available in the standard offline recordings.
+Choose **Settings → English voice → Australian English (male)** or **Australian English (female)** and tap **Test sound**. The Australian presets include audio for every unchanged starter Quick Reply and Care message. Edited and new phrases use the selected local system voice and can always be shown in large text. The recordings are cached during offline setup. Thank you and Help me are also available in the standard offline recordings.
 
 The browser speaks free-form messages with a matching local system voice when that voice is available to the browser. Install an Australian English voice in the phone's accessibility or text-to-speech settings if you need one, then reopen the app. Settings reports whether the preset found a matching voice. A named voice can also be selected directly under **Voices on this device**. Private messages are processed locally.
 

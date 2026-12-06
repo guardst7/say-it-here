@@ -1,5 +1,6 @@
 import {
-  CARE, QUICK, PROFILE_KEY, MAX_BACKUP_BYTES, MAX_FAVORITES, MAX_DRAFT, defaults,
+  BOARD_TITLES, PROFILE_KEY, MAX_BACKUP_BYTES, MAX_BOARD_PHRASES, MAX_FAVORITES, MAX_DRAFT,
+  boardMessage, defaults,
   readProfile, saveProfile, decodeBackup, encodeBackup, localEnglishVoices,
 } from './model.js';
 import { createOutput } from './output.js';
@@ -9,7 +10,7 @@ import { AUSTRALIAN_VOICES, VOICE_SAMPLE, australianPreset, isAustralianVoice, m
 const byId = (id) => document.getElementById(id);
 const draft = byId('draft');
 const messageDialog = byId('message-dialog');
-const favoriteDialog = byId('favorite-dialog');
+const phraseDialog = byId('phrase-dialog');
 const confirmDialog = byId('confirm-dialog');
 const engine = window.speechSynthesis;
 const navigation = Array.from(document.querySelectorAll('[data-page]'));
@@ -20,7 +21,8 @@ let activePage = 'talk';
 let undoDraft = '';
 let shownMessage = null;
 let returnFocus = null;
-let editedFavorite = null;
+let phraseGroup = 'favorites';
+let editedPhrase = null;
 let pendingConfirmation = null;
 let installPrompt = null;
 
@@ -115,26 +117,43 @@ function tile(container, message) {
   container.append(button);
 }
 
-function renderFavorites() {
-  const tiles = byId('favorite-tiles');
-  const list = byId('favorite-list');
-  tiles.replaceChildren();
+function groupPhrases(group) {
+  return group === 'favorites' ? profile.favorites : profile.boards[group];
+}
+
+function renderBoards() {
+  for (const group of ['favorites', ...Object.keys(BOARD_TITLES)]) {
+    const tiles = byId((group === 'favorites' ? 'favorite' : group) + '-tiles');
+    const phrases = groupPhrases(group);
+    tiles.replaceChildren();
+    byId('no-' + group).hidden = phrases.length > 0;
+    for (const phrase of phrases) {
+      tile(tiles, group === 'favorites' ? phrase : boardMessage(group, phrase));
+    }
+  }
+}
+
+function renderPhraseEditor() {
+  const list = byId('phrase-list');
+  const phrases = groupPhrases(phraseGroup);
+  const limit = phraseGroup === 'favorites' ? MAX_FAVORITES : MAX_BOARD_PHRASES;
   list.replaceChildren();
-  byId('no-favorites').hidden = profile.favorites.length > 0;
-  byId('add-favorite').disabled = profile.favorites.length >= MAX_FAVORITES;
-  for (const favorite of profile.favorites) {
-    tile(tiles, favorite);
+  byId('board-to-edit').value = phraseGroup;
+  byId('no-editor-phrases').hidden = phrases.length > 0;
+  byId('add-phrase').disabled = phrases.length >= limit;
+  notice('phrase-editor-status', phrases.length >= limit ? 'This list has reached its phrase limit.' : '');
+  for (const entry of phrases) {
     const item = document.createElement('li');
     const phrase = document.createElement('span');
-    phrase.textContent = favorite.text;
+    phrase.textContent = entry.text;
     const controls = document.createElement('div');
     controls.className = 'actions';
-    for (const [label, action] of [['Edit', () => editFavorite(favorite)], ['Remove', () => removeFavorite(favorite)]]) {
+    for (const [label, action] of [['Edit', () => editPhrase(entry)], ['Remove', () => removePhrase(entry)]]) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'quiet';
       button.textContent = label;
-      button.setAttribute('aria-label', label + ' phrase: ' + favorite.text);
+      button.setAttribute('aria-label', label + ' phrase: ' + entry.text);
       button.addEventListener('click', action);
       controls.append(button);
     }
@@ -178,7 +197,8 @@ function renderProfile() {
   byId('size').value = profile.size;
   byId('autospeak').checked = profile.autospeak;
   renderVoiceOptions();
-  renderFavorites();
+  renderBoards();
+  renderPhraseEditor();
 }
 
 function updateProfile(next, region) {
@@ -196,13 +216,20 @@ function updateProfile(next, region) {
   return true;
 }
 
-function editFavorite(favorite = null) {
-  editedFavorite = favorite;
-  byId('favorite-dialog-title').textContent = favorite ? 'Edit phrase' : 'Add a phrase';
-  byId('phrase').value = favorite?.text ?? '';
-  notice('favorite-note', '');
-  favoriteDialog.showModal();
+function editPhrase(phrase = null) {
+  editedPhrase = phrase;
+  byId('phrase-dialog-title').textContent = phrase ? 'Edit phrase' : 'Add a phrase';
+  byId('phrase').value = phrase?.text ?? '';
+  notice('phrase-note', '');
+  phraseDialog.showModal();
   byId('phrase').focus();
+}
+
+function saveGroup(group, phrases, region) {
+  const next = group === 'favorites'
+    ? { ...profile, favorites: phrases }
+    : { ...profile, boards: { ...profile.boards, [group]: phrases } };
+  return updateProfile(next, region);
 }
 
 function confirmChange(title, description, label, action) {
@@ -214,10 +241,11 @@ function confirmChange(title, description, label, action) {
   confirmDialog.querySelector('[data-close]').focus();
 }
 
-function removeFavorite(favorite) {
-  confirmChange('Remove this phrase?', favorite.text, 'Remove phrase', () => {
-    if (updateProfile({ ...profile, favorites: profile.favorites.filter((item) => item.id !== favorite.id) }, 'backup-note')) {
-      byId('favorite-settings-title').focus();
+function removePhrase(phrase) {
+  const group = phraseGroup;
+  confirmChange('Remove this phrase?', phrase.text, 'Remove phrase', () => {
+    if (saveGroup(group, groupPhrases(group).filter((item) => item.id !== phrase.id), 'phrase-editor-status')) {
+      byId('phrase-settings-title').focus();
       announce('Phrase removed.');
     }
   });
@@ -227,9 +255,9 @@ async function importBackup(file) {
   if (!file) return;
   try {
     if (file.size > MAX_BACKUP_BYTES) throw new Error('This backup is too large.');
-    const imported = decodeBackup(await file.text());
-    confirmChange('Replace your settings and favorites?',
-      'This backup contains ' + imported.favorites.length + ' favorite phrases. Restoring replaces the current settings and favorites.',
+    const imported = decodeBackup(await file.text(), profile.boards);
+    confirmChange('Restore settings and phrases?',
+      'Restoring replaces settings and the phrase lists stored in the backup.',
       'Restore backup', () => {
         if (updateProfile(imported, 'backup-note')) {
           notice('backup-note', 'Backup restored.');
@@ -323,10 +351,6 @@ async function prepareOffline() {
 }
 
 for (const button of navigation) button.addEventListener('click', () => navigate(button.dataset.page));
-for (const message of QUICK) tile(byId('quick-tiles'), message);
-for (const [group, messages] of Object.entries(CARE)) {
-  for (const message of messages) tile(byId(group + '-tiles'), message);
-}
 
 draft.addEventListener('input', () => {
   undoDraft = '';
@@ -364,19 +388,34 @@ messageDialog.addEventListener('close', () => {
   returnFocus?.focus();
   returnFocus = null;
 });
-byId('edit-favorites').addEventListener('click', () => navigate('settings', 'favorite-settings-title'));
-byId('add-favorite').addEventListener('click', () => editFavorite());
-byId('favorite-form').addEventListener('submit', (event) => {
+for (const button of document.querySelectorAll('[data-edit-board]')) {
+  button.addEventListener('click', () => {
+    phraseGroup = button.dataset.editBoard;
+    renderPhraseEditor();
+    navigate('settings', 'phrase-settings-title');
+  });
+}
+byId('board-to-edit').addEventListener('change', (event) => {
+  phraseGroup = event.target.value;
+  renderPhraseEditor();
+});
+byId('add-phrase').addEventListener('click', () => editPhrase());
+byId('phrase-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const text = byId('phrase').value.trim();
-  if (!text) { notice('favorite-note', 'Enter a phrase first.'); return; }
-  const id = editedFavorite?.id ?? crypto.randomUUID();
-  const favorites = editedFavorite
-    ? profile.favorites.map((item) => item.id === id ? { id, text } : item)
-    : [...profile.favorites, { id, text }];
-  if (!updateProfile({ ...profile, favorites }, 'favorite-note')) return;
-  favoriteDialog.close();
-  byId('favorite-settings-title').focus();
+  if (!text) { notice('phrase-note', 'Enter a phrase first.'); return; }
+  const list = groupPhrases(phraseGroup);
+  const id = editedPhrase?.id ?? crypto.randomUUID();
+  if (editedPhrase && !list.some((item) => item.id === id)) {
+    notice('phrase-note', 'This phrase was removed in another tab.');
+    return;
+  }
+  const entries = editedPhrase
+    ? list.map((item) => item.id === id ? { id, text } : item)
+    : [...list, { id, text }];
+  if (!saveGroup(phraseGroup, entries, 'phrase-note')) return;
+  phraseDialog.close();
+  byId('phrase-settings-title').focus();
   announce('Phrase saved.');
 });
 for (const button of document.querySelectorAll('[data-close]')) {
