@@ -1,0 +1,7 @@
+node_modules/
+playwright-report/
+test-results/
+.sites-runtime/
+*.log
+.DS_Store
+docs/*.docx

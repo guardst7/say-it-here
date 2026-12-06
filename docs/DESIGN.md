@@ -1,0 +1,27 @@
+# Detailed design
+
+## Information architecture
+
+**Type & Speak** opens directly to an empty composer without opening the keyboard. **Care** is available from the main navigation. **Settings** holds audio, personal phrases, offline readiness and installation help. On narrow screens controls form a single reading column. On wide screens Quick Replies and Favorites sit alongside or below the composer based on available width.
+
+## Interactions
+
+| Context | Default behavior | Recovery |
+| --- | --- | --- |
+| Composer | Speak plays the current draft and leaves it visible. Show opens a focused full-screen message. | Clear offers one-step Undo until the next edit. Show returns to the triggering control. |
+| Quick reply or favorite | The full phrase appears immediately in Show. The draft is preserved. | Speak is available inside Show. An opt-in preference can speak on selection. |
+| Care phrase | The full phrase appears in Show. Urgent choices stay at the top in fixed positions. | Back returns to the same Care region. Repeat or stop speech without changing the phrase. |
+| Voice settings | Select a detected local English voice or Automatic. Test with a generic phrase. | Bundled recordings handle fixed phrases. Show handles custom messages without audio. |
+| Settings files | Add and edit favorites individually. Validate an imported backup, show its phrase count and require confirmation before replacement. | Preserve saved data on failure. Explain that the export contains readable personal phrases. |
+
+## Visual hierarchy and accessibility
+
+Use high-contrast navy text, teal actions, and a distinct warm-toned urgent card with explicit labels. Design for touch and keyboard, with at least 44 px targets and visible focus. Keep important text legible under phone zoom and enlarge message output independently. Use native dialogs and forms and expose status through a live region. Persist the user's chosen text size and phrase-output behavior. Audio can be inappropriate in public, so the default favors a deliberate Speak action.
+
+## Care and privacy
+
+Use first-person report phrases such as “I need help now,” “I am having trouble breathing,” “Something hurts,” and “Please explain before you continue.” Care communicates with people who are present. The phone's emergency functions are separate. Keep editable health records and contacts outside the first release. Avoid surface-level badges that imply voice readiness when only the offline app assets have been cached.
+
+## Future classroom design
+
+Add a separate Picture Board using stable positions, symbol and text labels, and a word-building area. Define the vocabulary with communicators and educators and test input access. Reuse the message output contract, focus behavior, and private-by-default settings.

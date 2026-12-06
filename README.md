@@ -1,0 +1,11 @@
+# Say It Here
+
+An installable, offline-capable Type & Speak web app for nearby conversations. Type a message or tap a phrase, then show it in large text or play it aloud. Care provides quick access to first-person requests and symptom language.
+
+## Run locally
+
+Use Node 22 or later. Run `npm ci`, then `npm start` and open the printed localhost URL. Run `npx playwright install chromium` if you do not have a local Chrome installation. Run `npm run check` to build and run automated checks. Set `SAYIT_BROWSER_CHANNEL=chrome` to use installed Chrome for browser tests.
+
+The production artifact is `dist/`. Phone installation requires an HTTPS host. On iPhone, open the deployed URL in Safari, choose Share, then Add to Home Screen. On Android, open the link in Chrome, then use the menu's Install or Add to Home Screen option. In-app Settings shows offline readiness. Test display and audio on the target phone before relying on them.
+
+See [handoff](HANDOFF.md), [requirements](docs/PRD.md), [design](docs/DESIGN.md), [architecture](docs/ARCHITECTURE.md), [tests](docs/TEST_PLAN.md), and [release guide](docs/RELEASE.md).

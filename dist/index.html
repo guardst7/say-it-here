@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f3f7f6">
+<meta name="description" content="Type, show, or speak a message with Say It Here.">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'; img-src 'self'; worker-src 'self'">
+<title>Say It Here</title>
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="brand"><img src="./icons/mark.png" width="42" height="42" alt=""><span>Say It Here</span></div>
+    <button class="quiet install-top" id="install-top" type="button">Install app</button>
+  </div>
+</header>
+<div class="shell">
+<nav class="navigation" aria-label="Main">
+  <button type="button" data-page="talk" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.8-3.1a7.5 7.5 0 1 1 13.2-4.4Z"/><path d="M9 11.5h7"/></svg>Type &amp; Speak</button>
+  <button type="button" data-page="care"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8m-4-4h8"/></svg>Care</button>
+  <button type="button" data-page="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</button>
+</nav>
+<main id="main" tabindex="-1">
+  <p id="app-status" class="visually-hidden" role="status"></p>
+  <noscript><p class="notice">Enable JavaScript to use Say It Here.</p></noscript>
+  <section id="page-talk" aria-labelledby="talk-title">
+    <div class="page-heading">
+      <h1 id="talk-title" tabindex="-1">Type &amp; Speak</h1>
+      <p>Say it aloud or show it on your screen.</p>
+    </div>
+    <div class="talk-layout">
+      <section class="panel composer" aria-labelledby="composer-label">
+        <label class="section-title" for="draft" id="composer-label">Your message</label>
+        <textarea id="draft" maxlength="1000" rows="5" placeholder="Type what you want to say…" autocomplete="off" spellcheck="false" autocapitalize="sentences"></textarea>
+        <div class="composer-utilities">
+          <span id="draft-count" aria-hidden="true">0 / 1000</span>
+          <div class="actions">
+            <button class="text-button" id="undo" type="button" hidden>Undo clear</button>
+            <button class="text-button" id="clear" type="button" disabled>Clear</button>
+          </div>
+        </div>
+        <div class="output-actions">
+          <button class="primary" id="speak" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Zm12 .2a4 4 0 0 1 0 5.6M19 6.5a8 8 0 0 1 0 11"/></svg><span>Speak</span></button>
+          <button class="secondary" id="show" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M8 12h8"/></svg>Show</button>
+        </div>
+        <p id="talk-note" class="notice" hidden></p>
+      </section>
+      <div class="phrases">
+        <section class="panel" aria-labelledby="quick-title">
+          <h2 id="quick-title">Quick replies</h2>
+          <div class="tile-grid" id="quick-tiles"></div>
+        </section>
+        <section class="panel" aria-labelledby="favorites-title">
+          <div class="section-heading"><h2 id="favorites-title">Favorites</h2><button type="button" class="text-button" id="edit-favorites">Edit</button></div>
+          <div class="tile-grid" id="favorite-tiles"></div>
+          <p id="no-favorites" class="muted" hidden>Add the phrases you use most.</p>
+        </section>
+      </div>
+    </div>
+  </section>
+  <section id="page-care" aria-labelledby="care-title" hidden>
+    <div class="page-heading"><h1 id="care-title" tabindex="-1">Care</h1><p>Choose what you want someone nearby to know.</p></div>
+    <div class="care-layout">
+      <section class="panel urgent" aria-labelledby="urgent-title">
+        <h2 id="urgent-title">Urgent messages</h2>
+        <div class="care-grid" id="urgent-tiles"></div>
+        <p class="muted">For emergency services, use your phone’s emergency functions or ask someone nearby.</p>
+      </section>
+      <section class="panel" aria-labelledby="needs-title"><h2 id="needs-title">What I need</h2><div class="care-grid" id="needs-tiles"></div></section>
+      <section class="panel" aria-labelledby="questions-title"><h2 id="questions-title">Questions and choices</h2><div class="care-grid" id="questions-tiles"></div></section>
+    </div>
+  </section>
+  <section id="page-settings" aria-labelledby="settings-title" hidden>
+    <div class="page-heading"><h1 id="settings-title" tabindex="-1">Settings</h1><p>Set up Say It Here for the way you communicate.</p></div>
+    <div class="settings-layout">
+      <section class="panel settings-block" aria-labelledby="audio-title">
+        <h2 id="audio-title">Speech and display</h2>
+        <label for="voice">Local English voice</label>
+        <select id="voice"><option value="">Automatic</option></select>
+        <p id="voice-status" class="muted">Checking local voices…</p>
+        <div class="actions"><button type="button" class="secondary" id="test-voice">Test sound</button></div>
+        <p id="settings-note" class="notice" hidden></p>
+        <label for="size">Message size</label>
+        <select id="size"><option value="standard">Standard</option><option value="large">Larger</option><option value="extra">Largest</option></select>
+        <label class="check"><input id="autospeak" type="checkbox"> Speak quick replies, favorites, and Care phrases on selection</label>
+      </section>
+      <section class="panel settings-block" id="favorite-settings" aria-labelledby="favorite-settings-title">
+        <h2 id="favorite-settings-title" tabindex="-1">Favorite phrases</h2>
+        <ul class="favorite-list" id="favorite-list"></ul>
+        <button type="button" class="secondary" id="add-favorite">Add a phrase</button>
+      </section>
+      <section class="panel settings-block" aria-labelledby="install-title">
+        <h2 id="install-title" tabindex="-1">Install and use offline</h2>
+        <p id="offline-status" class="notice">Checking offline setup…</p>
+        <button type="button" class="secondary" id="install-native" hidden>Install on this device</button>
+        <p><strong>iPhone.</strong> Open in Safari, choose Share and Add to Home Screen. Turn on Open as Web App if shown.</p>
+        <p><strong>Android.</strong> In Chrome’s menu, choose Install app or Add to Home Screen.</p>
+        <p class="muted">Open the home-screen icon once online, then reopen in airplane mode and test Show and sound.</p>
+      </section>
+      <section class="panel settings-block" aria-labelledby="privacy-title">
+        <h2 id="privacy-title">Storage and backup</h2>
+        <p>Favorites and settings stay in this browser. Drafts are cleared when you close or reload the app.</p>
+        <p class="muted">A backup file can include personal phrases. Save it somewhere private.</p>
+        <div class="actions">
+          <button type="button" class="secondary" id="export">Download backup</button>
+          <button type="button" class="quiet" id="import">Restore from file</button>
+          <input id="backup-file" type="file" accept=".json,application/json" hidden>
+        </div>
+        <p id="backup-note" class="notice" hidden></p>
+      </section>
+    </div>
+  </section>
+</main>
+</div>
+<dialog id="message-dialog" class="show-dialog" aria-labelledby="show-title">
+  <div class="show-stage">
+    <div class="show-top"><h2 id="show-title">Show message</h2><button type="button" class="quiet" id="show-back">Back</button></div>
+    <div class="show-reading"><p id="shown-text" tabindex="0"></p></div>
+    <div class="show-bottom">
+      <p id="show-note" class="notice" role="status" hidden></p>
+      <button type="button" class="primary" id="show-speak"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Zm12 .2a4 4 0 0 1 0 5.6M19 6.5a8 8 0 0 1 0 11"/></svg><span>Speak</span></button>
+    </div>
+  </div>
+</dialog>
+<dialog id="favorite-dialog" aria-labelledby="favorite-dialog-title">
+  <form id="favorite-form">
+    <h2 id="favorite-dialog-title">Add a phrase</h2>
+    <label for="phrase">Phrase</label>
+    <textarea id="phrase" rows="3" maxlength="160" required autocomplete="off" spellcheck="false" placeholder="Please write that down."></textarea>
+    <p id="favorite-note" class="notice" hidden></p>
+    <div class="actions"><button type="button" class="quiet" data-close="favorite-dialog">Cancel</button><button class="primary" type="submit">Save phrase</button></div>
+  </form>
+</dialog>
+<dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-description">
+  <h2 id="confirm-title"></h2><p id="confirm-description"></p>
+  <div class="actions"><button type="button" class="quiet" data-close="confirm-dialog">Cancel</button><button type="button" class="primary" id="confirm-action">Confirm</button></div>
+</dialog>
+</body>
+</html>
