@@ -34,7 +34,13 @@ The worker activates as soon as a complete release is cached, matching Chord Roo
 
 Quick Replies, Urgent Messages, What I Need, and Questions and Choices use the same editor as Favorites. Edit from the board or choose a list in Settings. Built-in phrases seed an uncustomized profile. Customized phrases and deliberately empty lists are saved locally and included in backups. Restoring a legacy backup retains the current board edits. Unchanged starter phrases keep bundled audio, while changed phrases use the local speech voice.
 
-All 30 automated checks passed in the local release suite, with the browser checks using desktop Brave. Checks cover editing all four boards, offline changes, backup and restore, compatibility, and speech using the revised wording. Verify the GitHub Pages release after pushing.
+All 30 automated checks passed in the local release suite, with the browser checks using desktop Brave. Checks cover editing all four boards, offline changes, backup and restore, compatibility, and speech using the revised wording. GitHub Pages published the editable-board release at commit 2246d99.
+
+## In-place editor and unified voice selection
+
+Edit opens directly on the originating phrase list. Adding, changing, and removing a phrase stays in the editor, and Done returns focus to the original Edit button. Accent and voice gender now have separate controls that work together for each available English accent. American, British, and Australian starter phrases have male and female offline MP3s; other device accents and custom speech use matching local voices. Legacy Australian selections and phrase boards migrate without clearing saved data.
+
+The layout was reviewed in desktop and phone-sized Brave views, including the editor and settings. The release suite checks focus return, migrated preferences, profile backups, and offline previews for all six bundled voices.
 
 ## Next checkpoint
 

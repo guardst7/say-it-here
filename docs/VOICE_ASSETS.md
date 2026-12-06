@@ -1,19 +1,25 @@
-# Voice presets and audio assets
+# Voices and audio assets
 
-## Using the voices
+## Choose a voice
 
-Choose **Settings → English voice → Australian English (male)** or **Australian English (female)** and tap **Test sound**. The Australian presets include audio for every unchanged starter Quick Reply and Care message. Edited and new phrases use the selected local system voice and can always be shown in large text. The recordings are cached during offline setup. Thank you and Help me are also available in the standard offline recordings.
+Open **Settings → Speech and display**. **Accent** chooses the English variety. The same **Voice** control offers **Automatic**, **Male**, and **Female** for every accent. Additional accents appear when the browser exposes local voices for them. Select **Test sound** to preview the current settings.
 
-The browser speaks free-form messages with a matching local system voice when that voice is available to the browser. Install an Australian English voice in the phone's accessibility or text-to-speech settings if you need one, then reopen the app. Settings reports whether the preset found a matching voice. A named voice can also be selected directly under **Voices on this device**. Private messages are processed locally.
+American, British, and Australian English have both male and female offline recordings for the unchanged starter phrases and preview. Typed or edited phrases use a compatible on-device voice. **Device voice** also lets you select a named local voice explicitly, including voices whose names do not indicate gender. Speech remains on the device.
 
-## Regenerating the recordings
+## Regenerate bundled audio
 
-Both generators read the phrase text and clip IDs from `src/model.js`. The Australian generator also reads the speaker IDs and preview phrase from `src/voices.js`. Store updated audio in the matching voice folder, run the tests, and verify the exact spoken wording before release.
+Both generators read the text and clip IDs from `src/model.js`. The voice-pack generator reads model and speaker IDs from `src/voices.js`.
 
-- Default clips use `scripts/make-clips.ps1` in Windows PowerShell with a local desktop speech voice and Node installed. Use `-Only thanks,help-me` to regenerate just those two clips.
-- Australian male and female clips use `scripts/make-australian-clips.py` with Python, Node, and Piper TTS 1.9.0 installed. Download the ONNX model and its adjacent ONNX JSON from the pinned revision below. Pass the model path to the script. The ONNX hash is verified before synthesis.
-- `npm run check` builds the service worker and verifies that each prompt's recording exists. The browser check exercises offline playback of both added Quick Replies.
+- Default clips use `scripts/make-clips.ps1` in Windows PowerShell with a local desktop speech voice and Node installed.
+- Preset recordings use `scripts/make-voice-clips.py` with Node, Python, Piper TTS 1.9.0 and lameenc 1.9.0. Download each named ONNX model and its adjacent JSON into a local models directory. Pass that directory to the script. SHA-256 checks pin the four model binaries. The app ships the generated MP3s. It does not ship the models, Piper, or the encoder.
+- Run `npm run check` after regeneration. Review the exact spoken wording of changed recordings before release.
 
 ## Attribution
 
-Australian recordings were synthesized with DataCraftsmanAustralia’s [en_AU-librivox-medium model](https://huggingface.co/DataCraftsmanAustralia/piper-en_AU-librivox-medium/tree/7f35faf19fe1789ece4b14233448f7c04e35a84f), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The male voice uses Banjo, based on LibriVox narrator Timothy Ferguson. The female voice uses Bindi, based on LibriVox narrator Jenno. The upstream [attribution and provenance](https://github.com/DataCraftsmanAustralia/piper-en_AU/blob/main/ATTRIBUTION.md) also credits the base voice Jenny (Dioco). Say It Here generated new audio from its own phrase text. The browser app includes the audio output, and synthesis of these files is an offline development step powered by [Piper](https://github.com/OHF-Voice/piper1-gpl).
+| Recordings | Model, speakers and dataset |
+| --- | --- |
+| American English | Piper [Joe](https://huggingface.co/rhasspy/piper-voices/tree/2525f22960f62209936f0ae3cce3ffe7b2c18f1f/en/en_US/joe/medium) and [Kathleen](https://huggingface.co/rhasspy/piper-voices/tree/2525f22960f62209936f0ae3cce3ffe7b2c18f1f/en/en_US/kathleen/low). The model cards cite the CC0 [Nabu Casa voice datasets](https://github.com/NabuCasa/voice-datasets) and [Kathleen dataset](https://github.com/rhasspy/dataset-voice-kathleen). |
+| British English | Piper [VCTK](https://huggingface.co/rhasspy/piper-voices/tree/2525f22960f62209936f0ae3cce3ffe7b2c18f1f/en/en_GB/vctk/medium), speakers p226 and p225. The [CSTR VCTK Corpus](https://datashare.ed.ac.uk/handle/10283/3443) is credited to the University of Edinburgh’s Centre for Speech Technology Research and licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). |
+| Australian English | DataCraftsmanAustralia’s [en_AU-librivox-medium](https://huggingface.co/DataCraftsmanAustralia/piper-en_AU-librivox-medium/tree/7f35faf19fe1789ece4b14233448f7c04e35a84f), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Banjo is based on LibriVox narrator Timothy Ferguson. Bindi is based on narrator Jenno. The upstream [provenance](https://github.com/DataCraftsmanAustralia/piper-en_AU/blob/main/ATTRIBUTION.md) also credits Jenny (Dioco). |
+
+Say It Here synthesized its own phrase text with [Piper](https://github.com/OHF-Voice/piper1-gpl) and encoded the recordings as mono MP3. The model cards link to training and base model details.

@@ -2,7 +2,7 @@
 
 ## Information architecture
 
-**Type & Speak** opens directly to an empty composer without opening the keyboard. **Care** is available from the main navigation. **Settings** holds audio, personal phrases, offline readiness and installation help. On narrow screens controls form a single reading column. On wide screens Quick Replies and Favorites sit alongside or below the composer based on available width.
+**Type & Speak** opens directly to an empty composer without opening the keyboard. **Care** is available from the main navigation. **Settings** holds speech, display, backups, offline readiness and installation help. Phrase editors open on the originating list. On narrow screens controls form a single reading column. On wide screens Quick Replies and Favorites sit alongside or below the composer based on available width.
 
 ## Interactions
 
@@ -11,7 +11,7 @@
 | Composer | Speak plays the current draft and leaves it visible. Show opens a focused full-screen message. | Clear offers one-step Undo until the next edit. Show returns to the triggering control. |
 | Quick reply or favorite | The full phrase appears immediately in Show. The draft is preserved. | Speak is available inside Show. An opt-in preference can speak on selection. |
 | Care phrase | The full phrase appears in Show. The Urgent Messages list stays at the top. | Back returns to the same Care region. Repeat or stop speech without changing the phrase. |
-| Voice settings | Select a detected local English voice or Automatic. Test with a generic phrase. | Bundled recordings handle fixed phrases. Show handles custom messages without audio. |
+| Voice settings | Choose an accent and Male, Female, or Automatic in the same voice controls. Preview the selection or pick a named device voice. | Bundled recordings handle fixed phrases. Show handles custom messages without audio. |
 | Settings files | Use the same editor to add, edit, or remove items in Favorites, Quick Replies, Urgent Messages, What I Need, and Questions and Choices. Validate an imported backup and require confirmation before replacement. | Preserve saved data on failure. Explain that the export contains readable personal phrases. |
 
 ## Visual hierarchy and accessibility

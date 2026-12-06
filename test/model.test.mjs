@@ -5,7 +5,7 @@ import {
   CARE, QUICK, boardMessage, defaults, validateProfile, saveProfile, readProfile, encodeBackup, decodeBackup,
   localEnglishVoices, MAX_BACKUP_BYTES, MAX_FAVORITES, PROFILE_KEY,
 } from '../src/model.js';
-import { AUSTRALIAN_VOICES, VOICE_SAMPLE } from '../src/voices.js';
+import { VOICE_PACKS, VOICE_SAMPLE } from '../src/voices.js';
 
 test('starter profile and backup round-trip without draft or extra properties', () => {
   const profile = { ...defaults(), size: 'extra', draft: 'private draft' };
@@ -61,16 +61,21 @@ test('every scripted recording exists in each corresponding offline voice', asyn
   const messages = [...QUICK, ...Object.values(CARE).flat(), VOICE_SAMPLE];
   const expected = new Set();
   for (const message of messages) {
-    if (message.clip) expected.add(message.clip);
-    for (const preset of AUSTRALIAN_VOICES) {
-      expected.add(preset.folder + '/' + (message.australianClip ?? message.clip));
+    if (message.clip) expected.add(message.clip + '.wav');
+    for (const { male, female } of Object.values(VOICE_PACKS)) {
+      for (const voice of [male, female]) expected.add(voice.folder + '/' + (message.packClip ?? message.clip) + '.mp3');
     }
   }
   for (const name of expected) {
-    const bytes = await readFile(new URL('../src/audio/' + name + '.wav', import.meta.url));
-    assert.ok(bytes.length > 3000, name);
-    assert.equal(bytes.subarray(0, 4).toString(), 'RIFF', name);
-    assert.equal(bytes.subarray(8, 12).toString(), 'WAVE', name);
+    const bytes = await readFile(new URL('../src/audio/' + name, import.meta.url));
+    assert.ok(bytes.length > 1000, name);
+    if (name.endsWith('.mp3')) {
+      assert.equal(bytes[0], 255, name);
+      assert.equal(bytes[1] & 224, 224, name);
+    } else {
+      assert.equal(bytes.subarray(0, 4).toString(), 'RIFF', name);
+      assert.equal(bytes.subarray(8, 12).toString(), 'WAVE', name);
+    }
   }
 });
 
@@ -106,7 +111,19 @@ test('changing a starter phrase removes the old label and its offline audio', ()
   const edited = { ...saved, text: 'Please ask someone to come over.' };
   assert.deepEqual(boardMessage('urgent', edited), edited);
   const imported = validateProfile({ ...defaults(), boards: { ...defaults().boards, urgent: [
-    { ...edited, clip: 'help', label: 'Misleading', australianClip: 'breathing' },
+    { ...edited, clip: 'help', label: 'Misleading', packClip: 'breathing' },
   ] } });
   assert.deepEqual(boardMessage('urgent', imported.boards.urgent[0]), edited);
+});
+
+test('legacy Australian voice preferences migrate without losing saved phrases', () => {
+  const old = defaults();
+  delete old.accent;
+  delete old.gender;
+  old.voice = 'preset:au-male';
+  const updated = validateProfile(old);
+  assert.equal(updated.accent, 'en-AU');
+  assert.equal(updated.gender, 'male');
+  assert.equal(updated.voice, '');
+  assert.deepEqual(updated.boards, old.boards);
 });

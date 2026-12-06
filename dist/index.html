@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f3f7f6">
+<meta name="theme-color" content="#123a30">
 <meta name="description" content="Type, show, or speak a message with Say It Here.">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'; img-src 'self'; worker-src 'self'">
@@ -39,7 +39,7 @@
     <div class="talk-layout">
       <section class="panel composer" aria-labelledby="composer-label">
         <label class="section-title" for="draft" id="composer-label">Your message</label>
-        <textarea id="draft" maxlength="1000" rows="5" placeholder="Type what you want to say…" autocomplete="off" spellcheck="false" autocapitalize="sentences"></textarea>
+        <textarea id="draft" maxlength="1000" rows="4" placeholder="Type what you want to say…" autocomplete="off" spellcheck="false" autocapitalize="sentences"></textarea>
         <div class="composer-utilities">
           <span id="draft-count" aria-hidden="true">0 / 1000</span>
           <div class="actions">
@@ -55,12 +55,12 @@
       </section>
       <div class="phrases">
         <section class="panel" aria-labelledby="quick-title">
-          <div class="section-heading"><h2 id="quick-title">Quick replies</h2><button type="button" class="text-button" data-edit-board="quick" aria-label="Edit Quick replies">Edit</button></div>
+          <div class="section-heading"><h2 id="quick-title">Quick replies</h2><button type="button" class="text-button" data-edit-board="quick" aria-label="Edit Quick replies"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6 4 4M5 19l4.4-1 9.1-9.1a2.8 2.8 0 0 0-4-4L5.5 14 5 19Z"/></svg>Edit</button></div>
           <div class="tile-grid" id="quick-tiles"></div>
           <p id="no-quick" class="muted" hidden>No phrases yet.</p>
         </section>
         <section class="panel" aria-labelledby="favorites-title">
-          <div class="section-heading"><h2 id="favorites-title">Favorites</h2><button type="button" class="text-button" data-edit-board="favorites" aria-label="Edit Favorites">Edit</button></div>
+          <div class="section-heading"><h2 id="favorites-title">Favorites</h2><button type="button" class="text-button" data-edit-board="favorites" aria-label="Edit Favorites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6 4 4M5 19l4.4-1 9.1-9.1a2.8 2.8 0 0 0-4-4L5.5 14 5 19Z"/></svg>Edit</button></div>
           <div class="tile-grid" id="favorite-tiles"></div>
           <p id="no-favorites" class="muted" hidden>Add the phrases you use most.</p>
         </section>
@@ -71,18 +71,18 @@
     <div class="page-heading"><h1 id="care-title" tabindex="-1">Care</h1><p>Choose what you want someone nearby to know.</p></div>
     <div class="care-layout">
       <section class="panel urgent" aria-labelledby="urgent-title">
-        <div class="section-heading"><h2 id="urgent-title">Urgent messages</h2><button type="button" class="text-button" data-edit-board="urgent" aria-label="Edit Urgent messages">Edit</button></div>
+        <div class="section-heading"><h2 id="urgent-title">Urgent messages</h2><button type="button" class="text-button" data-edit-board="urgent" aria-label="Edit Urgent messages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6 4 4M5 19l4.4-1 9.1-9.1a2.8 2.8 0 0 0-4-4L5.5 14 5 19Z"/></svg>Edit</button></div>
         <div class="care-grid" id="urgent-tiles"></div>
         <p id="no-urgent" class="muted" hidden>No phrases yet.</p>
         <p class="muted">For emergency services, use your phone’s emergency functions or ask someone nearby.</p>
       </section>
       <section class="panel" aria-labelledby="needs-title">
-        <div class="section-heading"><h2 id="needs-title">What I need</h2><button type="button" class="text-button" data-edit-board="needs" aria-label="Edit What I need">Edit</button></div>
+        <div class="section-heading"><h2 id="needs-title">What I need</h2><button type="button" class="text-button" data-edit-board="needs" aria-label="Edit What I need"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6 4 4M5 19l4.4-1 9.1-9.1a2.8 2.8 0 0 0-4-4L5.5 14 5 19Z"/></svg>Edit</button></div>
         <div class="care-grid" id="needs-tiles"></div>
         <p id="no-needs" class="muted" hidden>No phrases yet.</p>
       </section>
       <section class="panel" aria-labelledby="questions-title">
-        <div class="section-heading"><h2 id="questions-title">Questions and choices</h2><button type="button" class="text-button" data-edit-board="questions" aria-label="Edit Questions and choices">Edit</button></div>
+        <div class="section-heading"><h2 id="questions-title">Questions and choices</h2><button type="button" class="text-button" data-edit-board="questions" aria-label="Edit Questions and choices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6 4 4M5 19l4.4-1 9.1-9.1a2.8 2.8 0 0 0-4-4L5.5 14 5 19Z"/></svg>Edit</button></div>
         <div class="care-grid" id="questions-tiles"></div>
         <p id="no-questions" class="muted" hidden>No phrases yet.</p>
       </section>
@@ -93,29 +93,19 @@
     <div class="settings-layout">
       <section class="panel settings-block" aria-labelledby="audio-title">
         <h2 id="audio-title">Speech and display</h2>
-        <label for="voice">English voice</label>
+        <div class="voice-fields">
+          <div><label for="accent">Accent</label><select id="accent"><option value="">Device default</option></select></div>
+          <div><label for="gender">Voice</label><select id="gender"><option value="auto">Automatic</option><option value="male">Male</option><option value="female">Female</option></select></div>
+        </div>
+        <label for="voice">Device voice</label>
         <select id="voice"><option value="">Automatic</option></select>
         <p id="voice-status" class="muted">Checking local voices…</p>
-        <div class="actions"><button type="button" class="secondary" id="test-voice">Test sound</button></div>
+        <div class="preview-row"><button type="button" class="secondary" id="test-voice">Test sound</button></div>
         <p id="settings-note" class="notice" hidden></p>
+        <hr class="settings-divider">
         <label for="size">Message size</label>
         <select id="size"><option value="standard">Standard</option><option value="large">Larger</option><option value="extra">Largest</option></select>
         <label class="check"><input id="autospeak" type="checkbox"> Speak quick replies, favorites, and Care phrases on selection</label>
-      </section>
-      <section class="panel settings-block" aria-labelledby="phrase-settings-title">
-        <h2 id="phrase-settings-title" tabindex="-1">Edit phrases</h2>
-        <label for="board-to-edit">List to edit</label>
-        <select id="board-to-edit">
-          <option value="favorites">Favorites</option>
-          <option value="quick">Quick replies</option>
-          <option value="urgent">Urgent messages</option>
-          <option value="needs">What I need</option>
-          <option value="questions">Questions and choices</option>
-        </select>
-        <ul class="phrase-list" id="phrase-list"></ul>
-        <p id="no-editor-phrases" class="muted" hidden>No phrases yet.</p>
-        <button type="button" class="secondary" id="add-phrase">Add a phrase</button>
-        <p id="phrase-editor-status" class="notice" role="status" hidden></p>
       </section>
       <section class="panel settings-block" aria-labelledby="install-title">
         <h2 id="install-title" tabindex="-1">Install and use offline</h2>
@@ -152,13 +142,22 @@
     </div>
   </div>
 </dialog>
-<dialog id="phrase-dialog" aria-labelledby="phrase-dialog-title">
-  <form id="phrase-form">
-    <h2 id="phrase-dialog-title">Add a phrase</h2>
+<dialog id="phrase-dialog" class="phrase-dialog" aria-labelledby="phrase-dialog-title">
+  <header class="editor-heading">
+    <h2 id="phrase-dialog-title" tabindex="-1">Edit phrases</h2>
+    <button type="button" class="quiet" id="close-editor">Done</button>
+  </header>
+  <div id="phrase-editor-list" class="editor-list">
+    <button type="button" class="primary" id="add-phrase">Add a phrase</button>
+    <ul class="phrase-list" id="phrase-list"></ul>
+    <p id="no-editor-phrases" class="muted" hidden>No phrases yet.</p>
+    <p id="phrase-editor-status" class="notice" role="status" hidden></p>
+  </div>
+  <form id="phrase-form" hidden>
     <label for="phrase">Phrase</label>
-    <textarea id="phrase" rows="3" maxlength="160" required autocomplete="off" spellcheck="false" placeholder="Please write that down."></textarea>
-    <p id="phrase-note" class="notice" hidden></p>
-    <div class="actions"><button type="button" class="quiet" data-close="phrase-dialog">Cancel</button><button class="primary" type="submit">Save phrase</button></div>
+    <textarea id="phrase" rows="4" maxlength="160" required autocomplete="off" spellcheck="false" placeholder="Type the words you want to say…"></textarea>
+    <p id="phrase-note" class="notice" role="status" hidden></p>
+    <div class="actions"><button type="button" class="quiet" id="cancel-phrase">Cancel</button><button class="primary" type="submit">Save phrase</button></div>
   </form>
 </dialog>
 <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-description">

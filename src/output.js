@@ -1,5 +1,5 @@
 import { localEnglishVoices } from './model.js';
-import { australianPreset, matchingAustralianVoice } from './voices.js';
+import { resolveVoice, voiceRecording } from './voices.js';
 
 const SOUND_ERROR = 'Sound is unavailable. You can still show this message.';
 
@@ -33,7 +33,7 @@ export function createOutput({
     if (ticket.utterance) engine.cancel();
   }
 
-  function speak(message, voiceURI = '') {
+  function speak(message, preferences = {}) {
     stop();
     const ticket = { timer: null, audio: null, utterance: null };
     active = ticket;
@@ -47,23 +47,18 @@ export function createOutput({
     ticket.timer = schedule(fallback, 4_000);
 
     try {
-      const preset = australianPreset(voiceURI);
-      const australianClip = message.australianClip ?? message.clip;
-      const clip = preset && australianClip ? preset.folder + '/' + australianClip : message.clip;
+      const voice = resolveVoice(localEnglishVoices(engine), preferences);
+      const clip = voiceRecording(message, preferences, voice);
       if (clip) {
-        const clipURL = new URL('./audio/' + clip + '.wav', import.meta.url);
+        const clipURL = new URL('./audio/' + clip, import.meta.url);
         ticket.audio = makeAudio(clipURL.href);
         ticket.audio.onended = () => finish(ticket);
         ticket.audio.onerror = fallback;
         Promise.resolve(ticket.audio.play()).then(startWatchdog, fallback);
         return;
       }
-      const voices = localEnglishVoices(engine);
-      const voice = preset ? matchingAustralianVoice(voices, preset)
-        : voices.find((candidate) => candidate.voiceURI === voiceURI)
-          ?? voices.find((candidate) => candidate.default) ?? voices[0];
-      if (preset && !voice) {
-        finish(ticket, 'A matching Australian system voice is needed for typed messages. You can still show this message.');
+      if (!voice && (preferences.accent || (preferences.gender && preferences.gender !== 'auto'))) {
+        finish(ticket, 'Choose or download a matching device voice to speak this message. You can still show it.');
         return;
       }
       if (!voice || !Utterance || !message.text.trim()) {

@@ -63,7 +63,7 @@ self.addEventListener('fetch', (event) => {
     const cached = await cache.match(navigation ? shellURL : url.href);
     if (!cached) return fetch(request);
     const range = request.headers.get('Range');
-    if (range && url.pathname.endsWith('.wav')) return audioRange(cached, range);
+    if (range && /\.(?:wav|mp3)$/i.test(url.pathname)) return audioRange(cached, range);
     return cached;
   })());
 });

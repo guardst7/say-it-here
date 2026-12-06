@@ -107,11 +107,12 @@ test('typed speech selects an explicitly local voice and sends no message reques
 test('favorites persist, are rendered as text and reject an invalid backup', async (t) => {
   const { page } = await mobile(t);
   const phrase = 'Please write that down. <b>Example</b>';
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit Favorites', exact: true }).click();
   await page.getByRole('button', { name: 'Add a phrase' }).click();
   await page.getByRole('textbox', { name: 'Phrase' }).fill(phrase);
   await page.getByRole('button', { name: 'Save phrase', exact: true }).click();
-  await page.getByRole('dialog', { name: 'Add a phrase' }).waitFor({ state: 'hidden' });
+  await page.getByRole('dialog', { name: 'Edit Favorites' }).getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.locator('#backup-file').setInputFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from('{"invalid":true}') });
   await page.getByText('Choose a valid Say It Here backup file.').first().waitFor();
   await page.reload();
@@ -185,7 +186,8 @@ test('Thank you and Help me preserve the draft and Australian playback works off
   const { page, context } = await mobile(t, { fakeSpeech: true });
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByLabel('English voice', { exact: true }).selectOption('preset:au-male');
+  await page.getByLabel('Accent', { exact: true }).selectOption('en-AU');
+  await page.getByLabel('Voice', { exact: true }).selectOption('male');
   await page.getByRole('button', { name: 'Type & Speak', exact: true }).click();
   const draft = page.getByRole('textbox', { name: 'Your message' });
   await draft.fill('Keep this draft.');
@@ -196,11 +198,11 @@ test('Thank you and Help me preserve the draft and Australian playback works off
     await quick.getByRole('button', { name: label, exact: true }).click();
     assert.equal(await dialog.locator('#shown-text').textContent(), label + '.');
     const clip = await page.evaluate(async (name) => {
-      const response = await fetch('./audio/au-male/' + name + '.wav', { headers: { Range: 'bytes=0-31' } });
-      const marker = new TextDecoder().decode((await response.arrayBuffer()).slice(0, 4));
-      return [response.status, marker];
+      const response = await fetch('./audio/au-male/' + name + '.mp3', { headers: { Range: 'bytes=0-31' } });
+      const prefix = new Uint8Array(await response.arrayBuffer());
+      return [response.status, prefix.length, prefix[0]];
     }, asset);
-    assert.deepEqual(clip, [206, 'RIFF']);
+    assert.deepEqual(clip, [206, 32, 255]);
     await dialog.getByRole('button', { name: 'Speak', exact: true }).click();
     await dialog.getByRole('button', { name: 'Speak again', exact: true }).waitFor();
     await dialog.getByRole('button', { name: 'Back', exact: true }).click();
@@ -231,9 +233,13 @@ test('an update reloads the open app and preserves favorites', async (t) => {
   const check = page.getByRole('button', { name: 'Check for updates' });
   await check.click();
   await page.getByText('Say It Here is up to date.', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Type & Speak', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit Favorites', exact: true }).click();
   await page.getByRole('button', { name: 'Add a phrase', exact: true }).click();
   await page.getByRole('textbox', { name: 'Phrase' }).fill('Keep this favorite.');
   await page.getByRole('button', { name: 'Save phrase', exact: true }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
 
   const newWorker = (await readFile(workerPath, 'utf8'))
     .replace(/const RELEASE = "[^"]+";/, 'const RELEASE = "next-test-release";');
@@ -255,7 +261,6 @@ test('an update reloads the open app and preserves favorites', async (t) => {
 
 test('each Quick Replies and Care list can be edited from its own screen', async (t) => {
   const { page } = await mobile(t, { fakeSpeech: true });
-  const edit = page.getByRole('region', { name: 'Edit phrases' });
   const message = page.getByRole('dialog', { name: 'Show message' });
   const talk = page.getByRole('button', { name: 'Type & Speak', exact: true });
   for (const [id, title, original, replacement] of [
@@ -268,12 +273,14 @@ test('each Quick Replies and Care list can be edited from its own screen', async
     await screen.click();
     const region = page.getByRole('region', { name: title, exact: true });
     await region.getByRole('button', { name: 'Edit ' + title, exact: true }).click();
-    assert.equal(await edit.getByLabel('List to edit').inputValue(), id);
+    const edit = page.getByRole('dialog', { name: 'Edit ' + title, exact: true });
+    assert.equal(await page.locator('nav [aria-current="page"]').getAttribute('data-page'), id === 'quick' ? 'talk' : 'care');
     await edit.getByRole('button', { name: 'Edit phrase: ' + original, exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Edit phrase' });
     await dialog.getByRole('textbox', { name: 'Phrase' }).fill(replacement);
     await dialog.getByRole('button', { name: 'Save phrase' }).click();
-    await screen.click();
+    await edit.getByRole('button', { name: 'Done' }).click();
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.editBoard), id);
     await region.getByRole('button', { name: replacement, exact: true }).click();
     assert.equal(await message.locator('#shown-text').textContent(), replacement);
     if (id === 'urgent') {
@@ -292,13 +299,14 @@ test('new board phrases can be added offline, backed up, removed and restored', 
   const { page, context } = await mobile(t);
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await context.setOffline(true);
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByLabel('List to edit').selectOption('quick');
+  await page.getByRole('button', { name: 'Edit Quick replies', exact: true }).click();
   const phrase = 'Please face me when you talk.';
   await page.getByRole('button', { name: 'Add a phrase' }).click();
   const dialog = page.getByRole('dialog', { name: 'Add a phrase' });
   await dialog.getByRole('textbox', { name: 'Phrase' }).fill(phrase);
   await dialog.getByRole('button', { name: 'Save phrase' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Download backup', exact: true }).click(),
@@ -308,9 +316,13 @@ test('new board phrases can be added offline, backed up, removed and restored', 
   const file = { name: 'board-backup.json', mimeType: 'application/json', buffer: Buffer.concat(chunks) };
   const backup = JSON.parse(file.buffer);
   assert.ok(backup.profile.boards.quick.some((entry) => entry.text === phrase));
+  await page.getByRole('button', { name: 'Type & Speak', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit Quick replies', exact: true }).click();
   await page.getByRole('button', { name: 'Remove phrase: ' + phrase, exact: true }).click();
   await page.getByRole('button', { name: 'Remove phrase', exact: true }).click();
   assert.equal(await page.getByRole('button', { name: 'Edit phrase: ' + phrase, exact: true }).count(), 0);
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.locator('#backup-file').setInputFiles(file);
   await page.getByRole('button', { name: 'Restore backup', exact: true }).click();
   await page.getByRole('button', { name: 'Type & Speak', exact: true }).click();
@@ -321,4 +333,24 @@ test('new board phrases can be added offline, backed up, removed and restored', 
   assert.equal(await page.locator('#shown-text').textContent(), phrase);
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   assert.equal(await draft.inputValue(), 'Keep this draft.');
+});
+
+test('one voice picker works for American, British and Australian accents', async (t) => {
+  const { page, context } = await mobile(t);
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  for (const accent of ['en-US', 'en-GB', 'en-AU']) {
+    await page.getByLabel('Accent', { exact: true }).selectOption(accent);
+    for (const gender of ['male', 'female']) {
+      await page.getByLabel('Voice', { exact: true }).selectOption(gender);
+      const profile = await page.evaluate(() => JSON.parse(localStorage.getItem('say-it-here.profile')));
+      assert.equal(profile.accent, accent);
+      assert.equal(profile.gender, gender);
+      await page.getByRole('button', { name: 'Test sound', exact: true }).click();
+      await page.getByRole('button', { name: 'Stop', exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Test sound', exact: true }).waitFor();
+      assert.equal(await page.locator('#settings-note').isVisible(), false);
+    }
+  }
 });

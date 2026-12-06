@@ -8,7 +8,7 @@ const root = resolve(fileURLToPath(new URL('../dist/', import.meta.url)));
 const mime = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json', '.wav': 'audio/wav',
+  '.webmanifest': 'application/manifest+json', '.wav': 'audio/wav', '.mp3': 'audio/mpeg',
 };
 
 export async function serve(port = 0, basePath = '/', directory = root) {
@@ -51,4 +51,3 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
   const { origin } = await serve(Number(process.env.PORT || 4173));
   console.log('Say It Here local preview: ' + origin);
 }
-

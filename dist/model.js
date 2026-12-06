@@ -21,22 +21,22 @@ export const CARE = {
     { label: 'I am having trouble breathing', text: 'I am having trouble breathing.', clip: 'breathing' },
   ],
   needs: [
-    { label: 'Something hurts', text: 'Something hurts.', australianClip: 'pain' },
-    { label: 'I feel dizzy', text: 'I feel dizzy.', australianClip: 'dizzy' },
-    { label: 'I feel sick', text: 'I feel sick.', australianClip: 'sick' },
-    { label: 'I need the bathroom', text: 'I need the bathroom.', australianClip: 'bathroom' },
-    { label: 'Help me change position', text: 'Please help me change position.', australianClip: 'position' },
-    { label: 'I need a quieter place', text: 'I need a quieter place.', australianClip: 'quiet' },
+    { label: 'Something hurts', text: 'Something hurts.', packClip: 'pain' },
+    { label: 'I feel dizzy', text: 'I feel dizzy.', packClip: 'dizzy' },
+    { label: 'I feel sick', text: 'I feel sick.', packClip: 'sick' },
+    { label: 'I need the bathroom', text: 'I need the bathroom.', packClip: 'bathroom' },
+    { label: 'Help me change position', text: 'Please help me change position.', packClip: 'position' },
+    { label: 'I need a quieter place', text: 'I need a quieter place.', packClip: 'quiet' },
   ],
   questions: [
     { label: 'Stop', text: 'Please stop.', clip: 'stop', tone: 'stop' },
     { label: 'Please wait', text: 'Please give me a moment.', clip: 'wait' },
-    { label: 'Please explain', text: 'Please explain before you continue.', australianClip: 'explain' },
-    { label: 'Ask me directly', text: 'Please ask me directly and give me time to answer.', australianClip: 'ask-me' },
-    { label: 'I need an interpreter', text: 'I need an interpreter.', australianClip: 'interpreter' },
-    { label: 'Please repeat that', text: 'Please repeat that.', australianClip: 'repeat' },
-    { label: 'That’s not what I meant', text: 'That’s not what I meant.', australianClip: 'correction' },
-    { label: 'I have a question', text: 'I have a question.', australianClip: 'question' },
+    { label: 'Please explain', text: 'Please explain before you continue.', packClip: 'explain' },
+    { label: 'Ask me directly', text: 'Please ask me directly and give me time to answer.', packClip: 'ask-me' },
+    { label: 'I need an interpreter', text: 'I need an interpreter.', packClip: 'interpreter' },
+    { label: 'Please repeat that', text: 'Please repeat that.', packClip: 'repeat' },
+    { label: 'That’s not what I meant', text: 'That’s not what I meant.', packClip: 'correction' },
+    { label: 'I have a question', text: 'I have a question.', packClip: 'question' },
   ],
 };
 
@@ -50,7 +50,7 @@ export const BOARD_TITLES = {
 const STARTER_MESSAGES = { quick: QUICK, ...CARE };
 
 function starterId(message) {
-  return 'starter-' + (message.clip ?? message.australianClip);
+  return 'starter-' + (message.clip ?? message.packClip);
 }
 
 function defaultBoards() {
@@ -69,6 +69,8 @@ export function defaults() {
   return {
     version: 1,
     voice: '',
+    accent: '',
+    gender: 'auto',
     size: 'standard',
     autospeak: false,
     boards: defaultBoards(),
@@ -107,13 +109,22 @@ export function validateProfile(value, legacyBoards) {
     || !Array.isArray(value.favorites) || value.favorites.length > MAX_FAVORITES) {
     throw new Error('This file does not contain a supported Say It Here profile.');
   }
+  const formerPreset = /^preset:au-(male|female)$/.exec(value.voice);
+  const accent = value.accent ?? (formerPreset ? 'en-AU' : '');
+  const gender = value.gender ?? formerPreset?.[1] ?? 'auto';
+  if (typeof accent !== 'string' || !/^(?:en(?:-[A-Z]{2}|-[0-9]{3})?)?$/.test(accent)
+    || !['auto', 'male', 'female'].includes(gender)) {
+    throw new Error('This profile contains invalid voice preferences.');
+  }
   const savedBoards = value.boards === undefined ? (legacyBoards ?? defaultBoards()) : value.boards;
   const boards = Object.fromEntries(Object.entries(BOARD_TITLES).map(([board, title]) => [
     board, validatePhrases(savedBoards?.[board], MAX_BOARD_PHRASES, title),
   ]));
   return {
     version: 1,
-    voice: value.voice,
+    voice: formerPreset ? '' : value.voice,
+    accent,
+    gender,
     size: value.size,
     autospeak: value.autospeak,
     favorites: validatePhrases(value.favorites, MAX_FAVORITES, 'Favorites'),

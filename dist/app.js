@@ -5,7 +5,7 @@ import {
 } from './model.js';
 import { createOutput } from './output.js';
 import { checkWorker, registerWorker } from './update.js';
-import { AUSTRALIAN_VOICES, VOICE_SAMPLE, australianPreset, isAustralianVoice, matchingAustralianVoice } from './voices.js';
+import { VOICE_PACKS, VOICE_SAMPLE, accentLabel, compatibleVoices, resolveVoice, voiceAccent } from './voices.js';
 
 const byId = (id) => document.getElementById(id);
 const draft = byId('draft');
@@ -23,6 +23,7 @@ let shownMessage = null;
 let returnFocus = null;
 let phraseGroup = 'favorites';
 let editedPhrase = null;
+let editorTrigger = null;
 let pendingConfirmation = null;
 let installPrompt = null;
 
@@ -104,7 +105,7 @@ function speakShown() {
   }
   if (!shownMessage) return;
   repeatAvailable = true;
-  output.speak(shownMessage, profile.voice);
+  output.speak(shownMessage, profile);
 }
 
 function tile(container, message) {
@@ -138,7 +139,6 @@ function renderPhraseEditor() {
   const phrases = groupPhrases(phraseGroup);
   const limit = phraseGroup === 'favorites' ? MAX_FAVORITES : MAX_BOARD_PHRASES;
   list.replaceChildren();
-  byId('board-to-edit').value = phraseGroup;
   byId('no-editor-phrases').hidden = phrases.length > 0;
   byId('add-phrase').disabled = phrases.length >= limit;
   notice('phrase-editor-status', phrases.length >= limit ? 'This list has reached its phrase limit.' : '');
@@ -163,34 +163,30 @@ function renderPhraseEditor() {
 }
 
 function renderVoiceOptions() {
+  const accent = byId('accent');
   const field = byId('voice');
   const voices = localEnglishVoices(engine);
-  const preset = australianPreset(profile.voice);
+  const accents = new Set([...Object.keys(VOICE_PACKS), ...voices.map(voiceAccent)]);
+  if (profile.accent) accents.add(profile.accent);
+  accent.replaceChildren(new Option('Device default', ''));
+  for (const code of [...accents].sort((a, b) => accentLabel(a).localeCompare(accentLabel(b)))) {
+    accent.add(new Option(accentLabel(code), code));
+  }
+  accent.value = profile.accent;
+  byId('gender').value = profile.gender;
+
+  const available = compatibleVoices(voices, profile);
   field.replaceChildren(new Option('Automatic', ''));
-  const presets = document.createElement('optgroup');
-  presets.label = 'Australian voice presets';
-  for (const option of AUSTRALIAN_VOICES) presets.append(new Option(option.label, option.id));
-  field.append(presets);
-  if (voices.length) {
-    const devices = document.createElement('optgroup');
-    devices.label = 'Voices on this device';
-    for (const voice of [...voices].sort((a, b) => Number(isAustralianVoice(b)) - Number(isAustralianVoice(a)))) {
-      devices.append(new Option(voice.name + ' (' + voice.lang + ')', voice.voiceURI));
-    }
-    field.append(devices);
+  for (const candidate of available) {
+    field.add(new Option(profile.accent ? candidate.name : candidate.name + ' (' + candidate.lang + ')', candidate.voiceURI));
   }
-  field.value = preset || voices.some((voice) => voice.voiceURI === profile.voice) ? profile.voice : '';
-  const status = byId('voice-status');
-  if (preset) {
-    const nativeVoice = matchingAustralianVoice(voices, preset);
-    status.textContent = nativeVoice
-      ? 'Built-in phrases play in Australian English. Typed messages use ' + nativeVoice.name + ' on this device.'
-      : 'Built-in Australian phrases work offline. For typed messages, download a matching Australian English system voice or choose an available device voice.';
-  } else {
-    status.textContent = voices.length
-      ? 'New messages use a local voice. Some preset phrases have their own audio.'
-      : 'Use Show for typed messages until a local English voice is available. Some preset phrases have their own audio.';
-  }
+  field.value = available.some((candidate) => candidate.voiceURI === profile.voice) ? profile.voice : '';
+  field.disabled = available.length === 0;
+
+  const selected = resolveVoice(voices, profile);
+  const usePack = VOICE_PACKS[profile.accent] && (!profile.voice || selected?.voiceURI !== profile.voice);
+  const typed = selected ? 'Typed messages use ' + selected.name + '.' : 'Choose or download a matching device voice for typed messages. Show is always available.';
+  byId('voice-status').textContent = usePack ? 'Starter phrases have offline recordings. ' + typed : typed;
 }
 
 function renderProfile() {
@@ -216,12 +212,24 @@ function updateProfile(next, region) {
   return true;
 }
 
+function listPhrases() {
+  editedPhrase = null;
+  byId('phrase-dialog-title').textContent = 'Edit ' + (BOARD_TITLES[phraseGroup] ?? 'Favorites');
+  byId('phrase-form').hidden = true;
+  byId('phrase-editor-list').hidden = false;
+  byId('close-editor').textContent = 'Done';
+  renderPhraseEditor();
+  if (phraseDialog.open) byId('phrase-dialog-title').focus();
+}
+
 function editPhrase(phrase = null) {
   editedPhrase = phrase;
   byId('phrase-dialog-title').textContent = phrase ? 'Edit phrase' : 'Add a phrase';
+  byId('phrase-editor-list').hidden = true;
+  byId('phrase-form').hidden = false;
+  byId('close-editor').textContent = 'Back';
   byId('phrase').value = phrase?.text ?? '';
   notice('phrase-note', '');
-  phraseDialog.showModal();
   byId('phrase').focus();
 }
 
@@ -245,7 +253,7 @@ function removePhrase(phrase) {
   const group = phraseGroup;
   confirmChange('Remove this phrase?', phrase.text, 'Remove phrase', () => {
     if (saveGroup(group, groupPhrases(group).filter((item) => item.id !== phrase.id), 'phrase-editor-status')) {
-      byId('phrase-settings-title').focus();
+      byId('phrase-dialog-title').focus();
       announce('Phrase removed.');
     }
   });
@@ -374,7 +382,7 @@ byId('undo').addEventListener('click', () => {
 });
 byId('speak').addEventListener('click', () => {
   if (outputState.active) output.stop();
-  else if (draft.value.trim()) output.speak({ text: draft.value }, profile.voice);
+  else if (draft.value.trim()) output.speak({ text: draft.value }, profile);
 });
 byId('show').addEventListener('click', (event) => {
   if (draft.value.trim()) showMessage({ text: draft.value }, event.currentTarget);
@@ -390,14 +398,28 @@ messageDialog.addEventListener('close', () => {
 });
 for (const button of document.querySelectorAll('[data-edit-board]')) {
   button.addEventListener('click', () => {
+    output.stop();
     phraseGroup = button.dataset.editBoard;
-    renderPhraseEditor();
-    navigate('settings', 'phrase-settings-title');
+    editorTrigger = button;
+    listPhrases();
+    phraseDialog.showModal();
+    byId('phrase-dialog-title').focus();
   });
 }
-byId('board-to-edit').addEventListener('change', (event) => {
-  phraseGroup = event.target.value;
-  renderPhraseEditor();
+byId('close-editor').addEventListener('click', () => {
+  if (byId('phrase-form').hidden) phraseDialog.close();
+  else listPhrases();
+});
+byId('cancel-phrase').addEventListener('click', listPhrases);
+phraseDialog.addEventListener('cancel', (event) => {
+  if (!byId('phrase-form').hidden) {
+    event.preventDefault();
+    listPhrases();
+  }
+});
+phraseDialog.addEventListener('close', () => {
+  editorTrigger?.focus();
+  editorTrigger = null;
 });
 byId('add-phrase').addEventListener('click', () => editPhrase());
 byId('phrase-form').addEventListener('submit', (event) => {
@@ -414,8 +436,8 @@ byId('phrase-form').addEventListener('submit', (event) => {
     ? list.map((item) => item.id === id ? { id, text } : item)
     : [...list, { id, text }];
   if (!saveGroup(phraseGroup, entries, 'phrase-note')) return;
-  phraseDialog.close();
-  byId('phrase-settings-title').focus();
+  listPhrases();
+  notice('phrase-editor-status', 'Phrase saved.');
   announce('Phrase saved.');
 });
 for (const button of document.querySelectorAll('[data-close]')) {
@@ -428,15 +450,18 @@ byId('confirm-action').addEventListener('click', () => {
   action?.();
 });
 confirmDialog.addEventListener('close', () => { pendingConfirmation = null; });
-for (const id of ['voice', 'size', 'autospeak']) {
+for (const id of ['voice', 'accent', 'gender', 'size', 'autospeak']) {
   byId(id).addEventListener('change', (event) => {
     const value = id === 'autospeak' ? event.target.checked : event.target.value;
-    if (!updateProfile({ ...profile, [id]: value }, 'settings-note')) renderProfile();
+    if (id === 'voice' || id === 'accent' || id === 'gender') output.stop();
+    const next = id === 'accent' || id === 'gender'
+      ? { ...profile, [id]: value, voice: '' } : { ...profile, [id]: value };
+    if (!updateProfile(next, 'settings-note')) renderProfile();
   });
 }
 byId('test-voice').addEventListener('click', () => {
   if (outputState.active) output.stop();
-  else output.speak(VOICE_SAMPLE, profile.voice);
+  else output.speak(VOICE_SAMPLE, profile);
 });
 engine?.addEventListener('voiceschanged', renderVoiceOptions);
 byId('export').addEventListener('click', exportBackup);

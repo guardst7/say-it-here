@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createOutput } from '../src/output.js';
+import { VOICE_PACKS } from '../src/voices.js';
 
 function testOutput({ voices = [], makeAudio } = {}) {
   const spoken = [];
@@ -23,7 +24,7 @@ test('speaks the exact original text using a local selected voice', () => {
   const selected = { lang: 'en-US', voiceURI: 'local', localService: true };
   const second = { lang: 'en-GB', voiceURI: 'other', default: true, localService: true };
   const fixture = testOutput({ voices: [second, selected] });
-  fixture.output.speak({ text: '  A new message.\nNext line.' }, 'local');
+  fixture.output.speak({ text: '  A new message.\nNext line.' }, { voice: 'local' });
   assert.equal(fixture.spoken[0].text, '  A new message.\nNext line.');
   assert.equal(fixture.spoken[0].voice, selected);
   fixture.spoken[0].onend();
@@ -75,39 +76,54 @@ test('blocked clip playback ends and reports the silent fallback', async () => {
   assert.match(fixture.status.at(-1).problem, /show this message/);
 });
 
-test('Australian presets play matching bundled voices without a speech engine voice', async () => {
+test('every bundled accent plays male and female recordings without a device voice', async () => {
   const played = [];
   const fixture = testOutput({ makeAudio: (source) => ({
     play: async () => { played.push(source); },
     pause() {},
   }) });
-  fixture.output.speak({ text: 'Thank you.', clip: 'thanks' }, 'preset:au-male');
-  fixture.output.speak({ text: 'Help me.', clip: 'help-me' }, 'preset:au-female');
+  for (const [accent, pack] of Object.entries(VOICE_PACKS)) {
+    for (const gender of ['male', 'female']) {
+      fixture.output.speak({ text: 'Thank you.', clip: 'thanks' }, { accent, gender });
+      assert.equal(new URL(played.at(-1)).pathname.split('/').at(-2), pack[gender].folder);
+      assert.ok(played.at(-1).endsWith('/thanks.mp3'));
+    }
+  }
   await Promise.resolve();
-  assert.match(played[0], /audio\/au-male\/thanks\.wav$/);
-  assert.match(played[1], /audio\/au-female\/help-me\.wav$/);
   assert.equal(fixture.spoken.length, 0);
 });
 
-test('Australian typing uses the matching local accent and gender', () => {
-  const remote = { name: 'Tim', lang: 'en-AU', voiceURI: 'remote', localService: false };
-  const karen = { name: 'Karen (Premium)', lang: 'en-AU', voiceURI: 'karen', localService: true };
-  const lee = { name: 'Lee', lang: 'en_AU', voiceURI: 'lee', localService: true };
-  const other = { name: 'Lee', lang: 'en-US', voiceURI: 'other', default: true, localService: true };
-  const fixture = testOutput({ voices: [remote, karen, other, lee] });
-  fixture.output.speak({ text: 'First message.' }, 'preset:au-male');
-  fixture.output.speak({ text: 'Second message.' }, 'preset:au-female');
-  assert.equal(fixture.spoken[0].voice, lee);
-  assert.equal(fixture.spoken[1].voice, karen);
+test('typed messages find male and female device voices for each selected accent', () => {
+  const voices = [
+    { name: 'David', lang: 'en-US', voiceURI: 'david', localService: true },
+    { name: 'Samantha', lang: 'en-US', voiceURI: 'samantha', localService: true },
+    { name: 'Daniel', lang: 'en-GB', voiceURI: 'daniel', localService: true },
+    { name: 'Serena', lang: 'en-GB', voiceURI: 'serena', localService: true },
+    { name: 'Tim', lang: 'en-AU', voiceURI: 'remote', localService: false },
+    { name: 'Lee', lang: 'en_AU', voiceURI: 'lee', localService: true },
+    { name: 'Karen (Premium)', lang: 'en-AU', voiceURI: 'karen', localService: true },
+    { name: 'Canadian English Male', lang: 'en-CA', voiceURI: 'canada', localService: true },
+  ];
+  const fixture = testOutput({ voices });
+  for (const accent of ['en-US', 'en-GB', 'en-AU', 'en-CA']) {
+    for (const gender of accent === 'en-CA' ? ['male'] : ['male', 'female']) {
+      fixture.output.speak({ text: 'A new message.' }, { accent, gender });
+    }
+  }
+  assert.deepEqual(fixture.spoken.map(({ voice }) => voice.voiceURI),
+    ['david', 'samantha', 'daniel', 'serena', 'lee', 'karen', 'canada']);
 });
 
-test('an unmatched Australian male voice does not silently substitute a different voice', () => {
+test('a missing matching voice leaves the display available; a manually selected voice can speak', () => {
   const fixture = testOutput({ voices: [
     { name: 'Karen', lang: 'en-AU', voiceURI: 'au-female', localService: true },
     { name: 'Lee', lang: 'en-AU', voiceURI: 'au-cloud', localService: false },
     { name: 'David', lang: 'en-US', voiceURI: 'us', localService: true },
+    { name: 'Unclassified local voice', lang: 'en-AU', voiceURI: 'au-local', localService: true },
   ] });
-  fixture.output.speak({ text: 'Private typed text.' }, 'preset:au-male');
+  fixture.output.speak({ text: 'Private typed text.' }, { accent: 'en-AU', gender: 'male' });
   assert.equal(fixture.spoken.length, 0);
-  assert.match(fixture.status.at(-1).problem, /Australian system voice/);
+  assert.match(fixture.status.at(-1).problem, /matching device voice/);
+  fixture.output.speak({ text: 'Yes.', clip: 'yes' }, { accent: 'en-AU', gender: 'male', voice: 'au-local' });
+  assert.equal(fixture.spoken[0].voice.voiceURI, 'au-local');
 });

@@ -4,7 +4,7 @@ An installable, offline-capable Type & Speak web app for nearby conversations. T
 
 ## Personalize phrases
 
-Tap **Edit** beside Quick Replies, Favorites, Urgent Messages, What I Need, or Questions and Choices. You can also choose a list in **Settings → Edit phrases**. Add, edit, and remove phrases on the device. A new or edited phrase uses the device voice for speech. Download a backup from Settings to move your boards and favorites to another device.
+Tap **Edit** beside Quick Replies, Favorites, Urgent Messages, What I Need, or Questions and Choices. The editor opens over that list, and Done returns to the same screen. Add, edit, and remove phrases on the device. A new or edited phrase uses the device voice for speech. Download a backup from Settings to move your boards and favorites to another device.
 
 ## Run locally
 
@@ -14,4 +14,4 @@ The production artifact is `dist/`. Phone installation requires an HTTPS host. O
 
 See [handoff](HANDOFF.md), [requirements](docs/PRD.md), [design](docs/DESIGN.md), [architecture](docs/ARCHITECTURE.md), [tests](docs/TEST_PLAN.md), and [release guide](docs/RELEASE.md).
 
-See [voice setup and recording attribution](docs/VOICE_ASSETS.md) for the Australian male and female presets.
+See [voice setup and recording attribution](docs/VOICE_ASSETS.md) for male and female voice options and offline recordings.
