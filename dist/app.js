@@ -2,10 +2,10 @@ import {
   BOARD_TITLES, PROFILE_KEY, MAX_BACKUP_BYTES, MAX_BOARD_PHRASES, MAX_FAVORITES, MAX_DRAFT,
   boardMessage, defaults,
   readProfile, saveProfile, decodeBackup, encodeBackup, localEnglishVoices,
-} from './model.js?v=692dd4505e20a722';
-import { createOutput } from './output.js?v=692dd4505e20a722';
-import { checkWorker, registerWorker } from './update.js?v=692dd4505e20a722';
-import { VOICE_PACKS, VOICE_SAMPLE, accentLabel, compatibleVoices, resolveVoice, voiceAccent } from './voices.js?v=692dd4505e20a722';
+} from './model.js?v=bc793676707c5174';
+import { createOutput } from './output.js?v=bc793676707c5174';
+import { checkWorker, registerWorker } from './update.js?v=bc793676707c5174';
+import { VOICE_PACKS, VOICE_SAMPLE, accentLabel, compatibleVoices, resolveVoice, voiceAccent } from './voices.js?v=bc793676707c5174';
 
 const byId = (id) => document.getElementById(id);
 const draft = byId('draft');

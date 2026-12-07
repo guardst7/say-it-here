@@ -1,4 +1,4 @@
-import { checkWorker, registerWorker } from './update.js?v=692dd4505e20a722';
+import { checkWorker, registerWorker } from './update.js?v=bc793676707c5174';
 
 const status = document.getElementById('refresh-status');
 try {

@@ -15,3 +15,9 @@ The production artifact is `dist/`. Phone installation requires an HTTPS host. O
 See [handoff](HANDOFF.md), [requirements](docs/PRD.md), [design](docs/DESIGN.md), [architecture](docs/ARCHITECTURE.md), [tests](docs/TEST_PLAN.md), and [release guide](docs/RELEASE.md).
 
 See [voice setup and recording attribution](docs/VOICE_ASSETS.md) for male and female voice options and offline recordings.
+
+## Licensing
+
+Say It Here is free to download, install and use for noncommercial purposes. The source code is publicly available, but modification, redistribution and commercial exploitation are not authorized under the PolyForm Strict License 1.0.0.
+
+See the [LICENSE](LICENSE) file for the complete license text. Separately licensed third-party components retain their respective licenses and notices.

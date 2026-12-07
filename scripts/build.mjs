@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const source = join(root, 'src');
 const output = join(root, 'dist');
+const license = join(root, 'LICENSE');
 
 async function list(directory) {
   const files = [];
@@ -32,6 +33,7 @@ for (const file of (await list(source)).sort()) {
   hash.update(content);
   files.push({ name, content });
 }
+const licenseContent = await readFile(license);
 const version = hash.digest('hex').slice(0, 16);
 const versioned = (url) => url + '?v=' + version;
 
@@ -48,6 +50,7 @@ function buildContent(name, content) {
 }
 
 const assets = [];
+await write('LICENSE', licenseContent);
 for (const { name, content } of files) {
   if (name === 'sw.template.js') continue;
   if (name !== 'refresh.html' && name !== 'refresh.js') {

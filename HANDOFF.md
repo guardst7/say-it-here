@@ -65,3 +65,9 @@ The header Install app action now opens the browser's saved native installation 
 Release 692dd4505e20a722 passed npm run check using installed desktop Brave on December 6, 2026. All 20 unit tests and 14 browser tests passed, including the direct install prompt, dismissal, replacement prompt, completion, and help fallback. These simulated install events verify app wiring. Actual Windows install/uninstall/reinstall checks in Brave, Chrome, and Edge remain pending.
 
 The reusable progressive-web-app skill was updated with this single-button contract and source/build/deployment verification. Its bundled Python validator could not run because PyYAML is unavailable.
+
+## PolyForm Strict licensing checkpoint
+
+The approved PolyForm Strict License 1.0.0 is in the repository root and is copied to `dist/LICENSE` for publication. README describes the approved terms and links the license; package metadata uses SPDX `PolyForm-Strict-1.0.0`. Existing third-party package license metadata and voice recording attribution remain unchanged. LICENSE is not included in the service worker's offline cache.
+
+`npm.cmd run build` built release `bc793676707c5174`; `dist/LICENSE` exists in the published output. The offline asset list contains 154 application assets and excludes LICENSE. No full automated test suite was run after the scoped adjustment. No commit, push, or deployment has been performed.
