@@ -22,6 +22,8 @@ Use high-contrast navy text, teal actions, and a distinct warm-toned urgent card
 
 Use first-person report phrases such as “I need help now,” “I am having trouble breathing,” “Something hurts,” and “Please explain before you continue.” Care communicates with people who are present. The phone's emergency functions are separate. Keep editable health records and contacts outside the first release. Avoid surface-level badges that imply voice readiness when only the offline app assets have been cached.
 
-## Future classroom design
+## Future Picture Board
 
-Add a separate Picture Board using stable positions, symbol and text labels, and a word-building area. Define the vocabulary with communicators and educators and test input access. Reuse the message output contract, focus behavior, and private-by-default settings.
+Picture Board is a deferred workspace alongside Type & Speak. It combines editable quick phrases with stable, labeled symbol tiles and a message strip for building new messages. It will reuse the existing speech, Show, focus, and offline privacy behavior.
+
+The first build can use editable starter vocabulary and a layout that adapts from phones to large touchscreens. Development checks start on the available Windows laptop, Android phone, and tablet. Informal classroom use can guide revisions once a working build is available. See the [Picture Board feature design](FEATURE_DESIGN_PICTURE_BOARD.md) for device-specific checks and acceptance criteria.
