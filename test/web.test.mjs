@@ -392,3 +392,34 @@ test('normal navigation loads the new release online and keeps a complete older 
   await quick.getByRole('button', { name: 'Yes', exact: true }).waitFor();
   assert.equal(await page.locator('script[type=module]').getAttribute('src'), './app.js?v=' + oldVersion);
 });
+
+test('one install action prompts directly, handles dismissal, and offers focused fallback help', async (t) => {
+  const { page } = await mobile(t, { emulate: false });
+  const install = page.getByRole('button', { name: 'Install app', exact: true });
+  await install.click();
+  await page.getByRole('dialog', { name: 'Install Say It Here' }).waitFor();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.evaluate(() => {
+    window.installCalls = 0;
+    window.offerInstall = (outcome) => {
+      const event = new Event('beforeinstallprompt', { cancelable: true });
+      event.prompt = async () => { window.installCalls += 1; };
+      event.userChoice = Promise.resolve({ outcome });
+      window.dispatchEvent(event);
+    };
+    window.offerInstall('dismissed');
+  });
+  await install.click();
+  assert.equal(await page.evaluate(() => window.installCalls), 1);
+  assert.equal(await page.getByRole('dialog', { name: 'Install Say It Here' }).isVisible(), false);
+  await install.click();
+  await page.getByRole('dialog', { name: 'Install Say It Here' }).waitFor();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.evaluate(() => window.offerInstall('accepted'));
+  await install.click();
+  await install.waitFor({ state: 'hidden' });
+  assert.equal(await page.evaluate(() => window.installCalls), 2);
+  await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
+  assert.equal(await install.isVisible(), false);
+  assert.equal(await page.getByRole('button', { name: 'Install on this device' }).count(), 0);
+});

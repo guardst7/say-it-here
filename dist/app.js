@@ -2,10 +2,10 @@ import {
   BOARD_TITLES, PROFILE_KEY, MAX_BACKUP_BYTES, MAX_BOARD_PHRASES, MAX_FAVORITES, MAX_DRAFT,
   boardMessage, defaults,
   readProfile, saveProfile, decodeBackup, encodeBackup, localEnglishVoices,
-} from './model.js?v=23d46e54bfea2d7f';
-import { createOutput } from './output.js?v=23d46e54bfea2d7f';
-import { checkWorker, registerWorker } from './update.js?v=23d46e54bfea2d7f';
-import { VOICE_PACKS, VOICE_SAMPLE, accentLabel, compatibleVoices, resolveVoice, voiceAccent } from './voices.js?v=23d46e54bfea2d7f';
+} from './model.js?v=692dd4505e20a722';
+import { createOutput } from './output.js?v=692dd4505e20a722';
+import { checkWorker, registerWorker } from './update.js?v=692dd4505e20a722';
+import { VOICE_PACKS, VOICE_SAMPLE, accentLabel, compatibleVoices, resolveVoice, voiceAccent } from './voices.js?v=692dd4505e20a722';
 
 const byId = (id) => document.getElementById(id);
 const draft = byId('draft');
@@ -473,20 +473,33 @@ byId('backup-file').addEventListener('change', (event) => {
   event.target.value = '';
   void importBackup(file);
 });
-byId('install-top').addEventListener('click', () => navigate('settings', 'install-title'));
-byId('install-native').addEventListener('click', async () => {
-  if (!installPrompt) return;
+byId('install-top').addEventListener('click', async () => {
+  if (!installPrompt) {
+    byId('install-help').showModal();
+    return;
+  }
   const prompt = installPrompt;
   installPrompt = null;
-  byId('install-native').hidden = true;
-  try { await prompt.prompt(); } catch { byId('offline-status').textContent = 'Use the install option in your browser menu.'; }
+  try {
+    await prompt.prompt();
+    const choice = await prompt.userChoice;
+    if (choice.outcome === 'accepted') byId('install-top').hidden = true;
+  } catch {
+    byId('install-help').showModal();
+  }
 });
 window.addEventListener('beforeinstallprompt', (event) => {
   event.preventDefault();
   installPrompt = event;
-  byId('install-native').hidden = false;
+  byId('install-top').hidden = Boolean(
+    window.matchMedia('(display-mode: standalone)').matches || navigator.standalone
+  );
 });
-window.addEventListener('appinstalled', () => { byId('install-top').hidden = true; });
+window.addEventListener('appinstalled', () => {
+  installPrompt = null;
+  byId('install-top').hidden = true;
+  byId('install-help').close();
+});
 window.addEventListener('storage', (event) => {
   if (event.key !== PROFILE_KEY && event.key !== null) return;
   const latest = readProfile(storage);

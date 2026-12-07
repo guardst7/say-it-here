@@ -11,8 +11,8 @@
 <link rel="icon" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch.png">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./style.css?v=23d46e54bfea2d7f">
-<script type="module" src="./app.js?v=23d46e54bfea2d7f"></script>
+<link rel="stylesheet" href="./style.css?v=692dd4505e20a722">
+<script type="module" src="./app.js?v=692dd4505e20a722"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -112,7 +112,7 @@
         <p id="offline-status" class="notice">Checking offline setup…</p>
         <button type="button" class="secondary" id="check-updates" disabled>Check for updates</button>
         <p id="update-status" role="status" hidden></p>
-        <button type="button" class="secondary" id="install-native" hidden>Install on this device</button>
+        <p><strong>Windows.</strong> Use Install app when the browser offers it. You can also choose Install this site as an app from the browser menu.</p>
         <p><strong>iPhone.</strong> Open in Safari, choose Share and Add to Home Screen. Turn on Open as Web App if shown.</p>
         <p><strong>Android.</strong> In Chrome’s menu, choose Install app or Add to Home Screen.</p>
         <p class="muted">Open the home-screen icon once online, then reopen in airplane mode and test Show and sound.</p>
@@ -163,6 +163,14 @@
 <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-description">
   <h2 id="confirm-title"></h2><p id="confirm-description"></p>
   <div class="actions"><button type="button" class="quiet" data-close="confirm-dialog">Cancel</button><button type="button" class="primary" id="confirm-action">Confirm</button></div>
+</dialog>
+<dialog id="install-help" aria-labelledby="install-help-title">
+  <h2 id="install-help-title">Install Say It Here</h2>
+  <p>Use your browser's install option to open Say It Here in its own app window.</p>
+  <p><strong>Windows.</strong> Open the browser menu and look for Install app or Install page as app under Save and share or Apps. The address bar may also offer an install icon.</p>
+  <p><strong>iPhone and iPad.</strong> In Safari, choose Share, then Add to Home Screen. Turn on Open as Web App if offered.</p>
+  <p><strong>Android.</strong> Open the browser menu and choose Install app or Add to Home screen.</p>
+  <div class="actions"><button type="button" class="primary" data-close="install-help">Done</button></div>
 </dialog>
 </body>
 </html>

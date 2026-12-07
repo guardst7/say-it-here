@@ -4,7 +4,7 @@ Last updated December 6, 2026. Refresh this file after scope, implementation, ve
 
 ## Scope and decisions
 
-- The first release is English Type & Speak for nearby conversations. Picture Board is a future classroom feature.
+- The first release is English Type & Speak for nearby conversations. [Picture Board](docs/FEATURE_DESIGN_PICTURE_BOARD.md) is a deferred communication workspace for students and adults who use symbols.
 - The working project is `C:\Repos\say-it-here`. The existing Word proposal, pilot guide, and build specification are historical planning material. Markdown requirements describe the implementation.
 - Default output from one-tap phrases is on-screen. Audio is explicitly activated unless the communicator chooses automatic phrase speech.
 - Implementation checkpoint: Type & Speak, Care, Settings, backup validation, seven fixed audio clips, and offline caching are implemented. All 17 automated checks passed in Chrome: 11 model and audio tests, 6 browser tests including cold offline reload and cached WAV playback. Physical-device and care-language review are pending.
@@ -48,6 +48,20 @@ The GitHub Pages build uses Chord Room’s network-first navigation and versione
 
 All 33 automated checks passed, including an online Brave navigation receiving the latest shell and modules while the older worker was active, and offline navigation serving the older complete build.
 
+## Picture Board planning checkpoint
+
+The [feature design](docs/FEATURE_DESIGN_PICTURE_BOARD.md) and [wishlist](docs/FUTURE_ENHANCEMENTS.md#picture-board) capture the deferred scope. Development can start with editable defaults when scheduled. The Windows 11 touchscreen laptop, Moto G Power (2025), and Lenovo K11 are available for the first physical device checks, including touch, keyboard access, and airplane-mode speech.
+
+A working build can then be tried informally on the classroom's Windows touchscreen smartboard, Chromebooks, and iPads. Teacher phones are optional. Confirm the smartboard's OS and browser versions when testing.
+
 ## Next checkpoint
 
-Test on the intended phone with the communicator using docs/TEST_PLAN.md. Confirm physical installation, airplane-mode startup, sound routing, and five personally relevant phrases. Use the public GitHub Pages URL for installs without sign-in. Revisit classroom vocabulary as a separate decision.
+Test on the intended phone with the communicator using docs/TEST_PLAN.md. Confirm physical installation, airplane-mode startup, sound routing, and five personally relevant phrases. Use the public GitHub Pages URL for installs without sign-in.
+
+## Desktop install correction
+
+The header Install app action now opens the browser's saved native installation prompt directly. There is one install action. When the browser has no prompt available, a focused installation-help dialog opens, following Open Foto Touch. Installation feedback leaves the offline-readiness indicator intact.
+
+Release 692dd4505e20a722 passed npm run check using installed desktop Brave on December 6, 2026. All 20 unit tests and 14 browser tests passed, including the direct install prompt, dismissal, replacement prompt, completion, and help fallback. These simulated install events verify app wiring. Actual Windows install/uninstall/reinstall checks in Brave, Chrome, and Edge remain pending.
+
+The reusable progressive-web-app skill was updated with this single-button contract and source/build/deployment verification. Its bundled Python validator could not run because PyYAML is unavailable.

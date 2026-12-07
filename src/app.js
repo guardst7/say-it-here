@@ -473,20 +473,33 @@ byId('backup-file').addEventListener('change', (event) => {
   event.target.value = '';
   void importBackup(file);
 });
-byId('install-top').addEventListener('click', () => navigate('settings', 'install-title'));
-byId('install-native').addEventListener('click', async () => {
-  if (!installPrompt) return;
+byId('install-top').addEventListener('click', async () => {
+  if (!installPrompt) {
+    byId('install-help').showModal();
+    return;
+  }
   const prompt = installPrompt;
   installPrompt = null;
-  byId('install-native').hidden = true;
-  try { await prompt.prompt(); } catch { byId('offline-status').textContent = 'Use the install option in your browser menu.'; }
+  try {
+    await prompt.prompt();
+    const choice = await prompt.userChoice;
+    if (choice.outcome === 'accepted') byId('install-top').hidden = true;
+  } catch {
+    byId('install-help').showModal();
+  }
 });
 window.addEventListener('beforeinstallprompt', (event) => {
   event.preventDefault();
   installPrompt = event;
-  byId('install-native').hidden = false;
+  byId('install-top').hidden = Boolean(
+    window.matchMedia('(display-mode: standalone)').matches || navigator.standalone
+  );
 });
-window.addEventListener('appinstalled', () => { byId('install-top').hidden = true; });
+window.addEventListener('appinstalled', () => {
+  installPrompt = null;
+  byId('install-top').hidden = true;
+  byId('install-help').close();
+});
 window.addEventListener('storage', (event) => {
   if (event.key !== PROFILE_KEY && event.key !== null) return;
   const latest = readProfile(storage);
