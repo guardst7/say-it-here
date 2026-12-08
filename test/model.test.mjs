@@ -6,6 +6,33 @@ import {
   localEnglishVoices, MAX_BACKUP_BYTES, MAX_FAVORITES, PROFILE_KEY,
 } from '../src/model.js';
 import { VOICE_PACKS, VOICE_SAMPLE } from '../src/voices.js';
+import { filterHistory, uniqueHistory } from '../src/history.js';
+
+test('message history filters before exact-text grouping and preserves duplicate usage counts', () => {
+  const now = new Date(2026, 11, 7, 12);
+  const records = [
+    { id: 'a', text: 'Synthetic message', timestamp: new Date(2026, 11, 7, 10).toISOString(), action: 'show' },
+    { id: 'b', text: 'Synthetic message', timestamp: new Date(2026, 11, 6, 10).toISOString(), action: 'speak' },
+    { id: 'c', text: 'synthetic MESSAGE', timestamp: new Date(2026, 11, 7, 9).toISOString(), action: 'speak' },
+  ];
+  assert.equal(filterHistory(records, { query: 'SYNTHETIC', range: 'today', now }).length, 2);
+  assert.deepEqual(uniqueHistory(filterHistory(records, { range: 'today', now })), [
+    { text: 'Synthetic message', count: 1, timestamp: records[0].timestamp },
+    { text: 'synthetic MESSAGE', count: 1, timestamp: records[2].timestamp },
+  ]);
+  assert.equal(uniqueHistory(filterHistory(records, { range: 'all', now }))[0].count, 2);
+  assert.equal(uniqueHistory([...records].reverse())[0].timestamp, records[0].timestamp);
+  assert.equal(filterHistory(records, { range: 'custom', start: '2026-12-07', end: '2026-12-07', now }).length, 2);
+});
+
+test('history preference defaults on, migrates existing profiles, and stays in backups without history records', () => {
+  const profile = defaults();
+  assert.equal(profile.saveHistory, true);
+  assert.equal(validateProfile({ ...profile, saveHistory: false }).saveHistory, false);
+  assert.equal('history' in decodeBackup(encodeBackup(profile)), false);
+  const old = { ...profile }; delete old.saveHistory;
+  assert.equal(validateProfile(old).saveHistory, true);
+});
 
 test('starter profile and backup round-trip without draft or extra properties', () => {
   const profile = { ...defaults(), size: 'extra', draft: 'private draft' };

@@ -1,5 +1,5 @@
-import { localEnglishVoices } from './model.js?v=bc793676707c5174';
-import { resolveVoice, voiceRecording } from './voices.js?v=bc793676707c5174';
+import { localEnglishVoices } from './model.js?v=790a371ee500477f';
+import { resolveVoice, voiceRecording } from './voices.js?v=790a371ee500477f';
 
 const SOUND_ERROR = 'Sound is unavailable. You can still show this message.';
 const release = new URL(import.meta.url).searchParams.get('v');

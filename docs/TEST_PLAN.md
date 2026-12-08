@@ -3,8 +3,11 @@
 ## Automated
 
 - Profile tests cover validation, malformed JSON, duplicates, storage write failures, limits, and backup round trips.
+- Message History tests use synthetic text to cover deliberate output, duplicate preservation, exact-text grouping, search/date filtering, preference migration, backup exclusion, retrieval, persistence, deletion, disabled recording, storage failure recovery, and existing profile retention.
 - Output tests cover local voice selection, missing voice, fixed clips, cancellation, stale callbacks and asynchronous speech failure.
 - Browser tests cover keyboard-operated composer, large-text dialog focus and return, quick reply without draft loss, Care in two actions, favorites and backup validation, manifest and service-worker readiness, and offline reload.
+- Browser history coverage checks deliberate composer activations, modal focus, duplicate events, retrieval without mutation, disabled recording, persistence, and offline access. Verify storage failure leaves Speak and Show usable.
+- On a phone, confirm local date boundaries around daylight-saving changes and assistive-technology navigation.
 - Release-ready builds run the complete suite with `npm run check`. Record the actual results in HANDOFF.md.
 
 ## Physical phone and release acceptance

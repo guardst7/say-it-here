@@ -73,6 +73,7 @@ export function defaults() {
     gender: 'auto',
     size: 'standard',
     autospeak: false,
+    saveHistory: true,
     boards: defaultBoards(),
     favorites: [
       { id: 'starter-type', text: 'I use this phone to communicate.' },
@@ -105,7 +106,7 @@ function validatePhrases(items, limit, group) {
 
 export function validateProfile(value, legacyBoards) {
   if (!value || value.version !== 1 || !['standard', 'large', 'extra'].includes(value.size)
-    || typeof value.autospeak !== 'boolean' || typeof value.voice !== 'string' || value.voice.length > 512
+    || typeof value.autospeak !== 'boolean' || (value.saveHistory !== undefined && typeof value.saveHistory !== 'boolean') || typeof value.voice !== 'string' || value.voice.length > 512
     || !Array.isArray(value.favorites) || value.favorites.length > MAX_FAVORITES) {
     throw new Error('This file does not contain a supported Say It Here profile.');
   }
@@ -127,6 +128,7 @@ export function validateProfile(value, legacyBoards) {
     gender,
     size: value.size,
     autospeak: value.autospeak,
+    saveHistory: value.saveHistory ?? true,
     favorites: validatePhrases(value.favorites, MAX_FAVORITES, 'Favorites'),
     boards,
   };

@@ -26,7 +26,7 @@ after(async () => {
   await new Promise((resolve) => local?.server.close(resolve) ?? resolve());
 });
 
-async function mobile(t, { fakeSpeech = false, emulate = true } = {}) {
+async function mobile(t, { fakeSpeech = false, emulate = true, failHistory = false } = {}) {
   const context = await browser.newContext(emulate ? devices['Pixel 7'] : {});
   t.after(() => context.close());
   if (fakeSpeech) {
@@ -47,6 +47,7 @@ async function mobile(t, { fakeSpeech = false, emulate = true } = {}) {
       Object.defineProperty(window, 'speechSynthesis', { value: fake });
     });
   }
+  if (failHistory) await context.addInitScript(() => Object.defineProperty(window, 'indexedDB', { value: undefined }));
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -90,6 +91,90 @@ test('quick replies and urgent Care preserve the draft and show in two actions',
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await page.getByRole('button', { name: 'Type & Speak', exact: true }).click();
   assert.equal(await draft.inputValue(), 'Save this thought');
+});
+
+test('composer history records only deliberate output, groups duplicates, retrieves without recording, and persists offline', async (t) => {
+  const { page, context } = await mobile(t, { fakeSpeech: true });
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  const draft = page.getByRole('textbox', { name: 'Your message' });
+  await draft.fill('Unused synthetic draft');
+  await page.getByRole('button', { name: 'History', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Message History' }).waitFor();
+  await page.locator('#history-empty').waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  const message = 'Synthetic saved message.';
+  await draft.fill(message);
+  await page.getByRole('button', { name: 'Show', exact: true }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'Speak', exact: true }).click();
+  await page.waitForFunction(async () => {
+    const db = await new Promise((resolve, reject) => { const request = indexedDB.open('say-it-here.history'); request.onsuccess = () => resolve(request.result); request.onerror = reject; });
+    const count = await new Promise((resolve) => { const request = db.transaction('events').objectStore('events').count(); request.onsuccess = () => resolve(request.result); });
+    db.close(); return count === 2;
+  });
+  await page.getByRole('button', { name: 'History', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Message History' });
+  const unique = dialog.getByRole('button', { name: 'Use message: ' + message, exact: true });
+  await unique.waitFor();
+  assert.match(await unique.locator('..').innerText(), /2 uses/);
+  await dialog.getByRole('button', { name: 'All Records', exact: true }).click();
+  assert.equal(await dialog.getByRole('button', { name: /^Delete history record/ }).count(), 2);
+  await dialog.getByRole('button', { name: 'Use message: ' + message, exact: true }).first().click();
+  assert.equal(await draft.inputValue(), message);
+  assert.equal(await page.evaluate(async () => {
+    const db = await new Promise((resolve) => { const req = indexedDB.open('say-it-here.history'); req.onsuccess = () => resolve(req.result); });
+    const count = await new Promise((resolve) => { const req = db.transaction('events').objectStore('events').count(); req.onsuccess = () => resolve(req.result); }); db.close(); return count;
+  }), 2);
+  await page.getByRole('button', { name: 'Undo replacement' }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByLabel('Save message history').uncheck();
+  await page.getByRole('button', { name: 'Type & Speak', exact: true }).click();
+  await draft.fill('Not retained synthetic message.');
+  await page.getByRole('button', { name: 'Show', exact: true }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'History', exact: true }).click();
+  await dialog.getByRole('button', { name: 'All Records', exact: true }).click();
+  assert.equal(await dialog.getByRole('button', { name: /^Delete history record/ }).count(), 2);
+  await context.setOffline(true);
+  await page.reload();
+  await page.getByRole('button', { name: 'History', exact: true }).click();
+  await page.getByRole('button', { name: 'Use message: ' + message, exact: true }).first().waitFor();
+  await page.getByLabel('Search messages').fill('SYNTHETIC SAVED');
+  assert.equal(await page.locator('.history-item').count(), 2);
+  await page.getByLabel('Search messages').fill('');
+  await page.getByRole('button', { name: 'Date Filter', exact: true }).click();
+  await page.getByLabel('Date range').selectOption('today');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  assert.equal(await page.locator('.history-item').count(), 2);
+  await page.getByRole('button', { name: 'Date Filter', exact: true }).click();
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  await page.getByRole('button', { name: /^Delete history record/ }).first().click();
+  await page.waitForFunction(async () => {
+    const db = await new Promise((resolve) => { const request = indexedDB.open('say-it-here.history'); request.onsuccess = () => resolve(request.result); });
+    const count = await new Promise((resolve) => { const request = db.transaction('events').objectStore('events').count(); request.onsuccess = () => resolve(request.result); }); db.close(); return count === 1;
+  });
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'history-title');
+  await page.getByRole('button', { name: 'Clear History', exact: true }).click();
+  const confirm = page.getByRole('dialog', { name: 'Clear all message history?' });
+  await confirm.waitFor();
+  await confirm.getByRole('button', { name: 'Cancel', exact: true }).click();
+  assert.equal(await page.locator('.history-item').count(), 1);
+  await page.getByRole('button', { name: 'Clear History', exact: true }).click();
+  await confirm.getByRole('button', { name: 'Clear history', exact: true }).click();
+  await page.locator('#history-empty').waitFor({ state: 'visible' });
+});
+
+test('history storage failure does not interrupt composer communication', async (t) => {
+  const { page } = await mobile(t, { fakeSpeech: true, failHistory: true });
+  const draft = page.getByRole('textbox', { name: 'Your message' });
+  await draft.fill('Synthetic communication remains available.');
+  await page.getByRole('button', { name: 'Show', exact: true }).click();
+  await page.getByText('Synthetic communication remains available.', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'Speak', exact: true }).click();
+  await page.waitForFunction(() => window.testSpoken.length === 1);
+  assert.equal(await page.evaluate(() => window.testSpoken[0].text), 'Synthetic communication remains available.');
+  assert.match(await page.locator('#talk-note').textContent(), /history could not be saved/i);
 });
 
 test('typed speech selects an explicitly local voice and sends no message request', async (t) => {

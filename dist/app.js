@@ -2,10 +2,11 @@ import {
   BOARD_TITLES, PROFILE_KEY, MAX_BACKUP_BYTES, MAX_BOARD_PHRASES, MAX_FAVORITES, MAX_DRAFT,
   boardMessage, defaults,
   readProfile, saveProfile, decodeBackup, encodeBackup, localEnglishVoices,
-} from './model.js?v=bc793676707c5174';
-import { createOutput } from './output.js?v=bc793676707c5174';
-import { checkWorker, registerWorker } from './update.js?v=bc793676707c5174';
-import { VOICE_PACKS, VOICE_SAMPLE, accentLabel, compatibleVoices, resolveVoice, voiceAccent } from './voices.js?v=bc793676707c5174';
+} from './model.js?v=790a371ee500477f';
+import { createOutput } from './output.js?v=790a371ee500477f';
+import { checkWorker, registerWorker } from './update.js?v=790a371ee500477f';
+import { VOICE_PACKS, VOICE_SAMPLE, accentLabel, compatibleVoices, resolveVoice, voiceAccent } from './voices.js?v=790a371ee500477f';
+import { recordHistory, readHistory, deleteHistory, clearHistory, filterHistory, uniqueHistory } from './history.js?v=790a371ee500477f';
 
 const byId = (id) => document.getElementById(id);
 const draft = byId('draft');
@@ -26,6 +27,69 @@ let editedPhrase = null;
 let editorTrigger = null;
 let pendingConfirmation = null;
 let installPrompt = null;
+const historyDialog = byId('history-dialog');
+let historyRecords = [];
+let historyView = 'unique';
+let appliedDateFilter = { range: 'all' };
+
+try { historyView = localStorage.getItem('say-it-here.history-view') === 'all' ? 'all' : 'unique'; } catch {}
+
+function trackComposerOutput(action) {
+  if (!profile.saveHistory) return;
+  void recordHistory(draft.value, action).catch(() => {
+    notice('talk-note', 'Message history could not be saved. Communication is still available.');
+  });
+}
+
+function renderHistory() {
+  const matching = filterHistory(historyRecords, { ...appliedDateFilter, query: byId('history-search').value });
+  const records = historyView === 'all' ? matching : uniqueHistory(matching);
+  const results = byId('history-results');
+  results.replaceChildren();
+  byId('history-empty').hidden = records.length > 0;
+  for (const entry of records) {
+    const item = document.createElement('article');
+    item.className = 'history-item';
+    const use = document.createElement('button');
+    use.type = 'button'; use.className = 'history-use'; use.textContent = entry.text;
+    use.setAttribute('aria-label', 'Use message: ' + entry.text);
+    use.addEventListener('click', () => retrieveHistory(entry.text));
+    const meta = document.createElement('p');
+    meta.className = 'muted';
+    meta.textContent = historyView === 'all'
+      ? new Date(entry.timestamp).toLocaleString() + ' · ' + (entry.action === 'speak' ? 'Spoken' : 'Shown')
+      : entry.count + (entry.count === 1 ? ' use · ' : ' uses · ') + new Date(entry.timestamp).toLocaleString();
+    item.append(use, meta);
+    if (historyView === 'all') {
+      const remove = document.createElement('button');
+      remove.type = 'button'; remove.className = 'quiet'; remove.textContent = 'Delete record';
+      remove.setAttribute('aria-label', 'Delete history record from ' + new Date(entry.timestamp).toLocaleString());
+      remove.addEventListener('click', () => void deleteHistory(entry.id).then(async () => {
+        await loadHistory();
+        byId('history-title').focus({ preventScroll: true });
+      }).catch(historyFailure));
+      item.append(remove);
+    }
+    results.append(item);
+  }
+}
+
+function historyFailure() { notice('history-status', 'History storage is unavailable. Speak and Show remain available.'); }
+
+async function loadHistory() {
+  try { historyRecords = await readHistory(); notice('history-status', ''); renderHistory(); }
+  catch { historyFailure(); }
+}
+
+function retrieveHistory(text) {
+  undoDraft = draft.value;
+  draft.value = text;
+  renderDraft();
+  historyDialog.close();
+  navigate('talk', 'talk-title');
+  if (undoDraft) { byId('undo').hidden = false; byId('undo').textContent = 'Undo replacement'; }
+  announce('Message placed in Your message.');
+}
 
 let outputState = { active: false };
 let repeatAvailable = false;
@@ -192,6 +256,7 @@ function renderVoiceOptions() {
 function renderProfile() {
   byId('size').value = profile.size;
   byId('autospeak').checked = profile.autospeak;
+  byId('save-history').checked = profile.saveHistory;
   renderVoiceOptions();
   renderBoards();
   renderPhraseEditor();
@@ -379,15 +444,16 @@ byId('undo').addEventListener('click', () => {
   draft.value = undoDraft;
   undoDraft = '';
   renderDraft();
+  byId('undo').textContent = 'Undo clear';
   draft.focus();
   announce('Message restored.');
 });
 byId('speak').addEventListener('click', () => {
   if (outputState.active) output.stop();
-  else if (draft.value.trim()) output.speak({ text: draft.value }, profile);
+  else if (draft.value.trim()) { trackComposerOutput('speak'); output.speak({ text: draft.value }, profile); }
 });
 byId('show').addEventListener('click', (event) => {
-  if (draft.value.trim()) showMessage({ text: draft.value }, event.currentTarget);
+  if (draft.value.trim()) { trackComposerOutput('show'); showMessage({ text: draft.value }, event.currentTarget); }
 });
 byId('show-back').addEventListener('click', () => messageDialog.close());
 byId('show-speak').addEventListener('click', speakShown);
@@ -452,12 +518,45 @@ byId('confirm-action').addEventListener('click', () => {
   action?.();
 });
 confirmDialog.addEventListener('close', () => { pendingConfirmation = null; });
-for (const id of ['voice', 'accent', 'gender', 'size', 'autospeak']) {
+byId('open-history').addEventListener('click', () => {
+  historyDialog.showModal();
+  byId('history-title').focus();
+  void loadHistory();
+});
+for (const id of ['close-history', 'done-history']) byId(id).addEventListener('click', () => historyDialog.close());
+historyDialog.addEventListener('close', () => byId('open-history').focus());
+for (const button of document.querySelectorAll('[data-history-view]')) {
+  button.addEventListener('click', () => {
+    historyView = button.dataset.historyView;
+    try { localStorage.setItem('say-it-here.history-view', historyView); } catch {}
+    for (const option of document.querySelectorAll('[data-history-view]')) option.setAttribute('aria-pressed', String(option === button));
+    renderHistory();
+  });
+}
+for (const option of document.querySelectorAll('[data-history-view]')) option.setAttribute('aria-pressed', String(option.dataset.historyView === historyView));
+byId('history-search').addEventListener('input', renderHistory);
+byId('toggle-date-filter').addEventListener('click', () => { byId('date-filter-panel').hidden = !byId('date-filter-panel').hidden; });
+byId('date-range').addEventListener('change', () => { byId('custom-dates').hidden = byId('date-range').value !== 'custom'; });
+byId('apply-dates').addEventListener('click', () => {
+  appliedDateFilter = { range: byId('date-range').value, start: byId('date-start').value, end: byId('date-end').value };
+  byId('date-filter-panel').hidden = true;
+  renderHistory();
+});
+byId('reset-dates').addEventListener('click', () => {
+  byId('date-range').value = 'all'; byId('date-start').value = ''; byId('date-end').value = '';
+  byId('custom-dates').hidden = true; appliedDateFilter = { range: 'all' }; renderHistory();
+});
+byId('clear-history').addEventListener('click', () => confirmChange(
+  'Clear all message history?', 'This permanently deletes every saved history record on this device.', 'Clear history',
+  () => { void clearHistory().then(() => { historyRecords = []; renderHistory(); announce('Message history cleared.'); }).catch(historyFailure); },
+));
+for (const id of ['voice', 'accent', 'gender', 'size', 'autospeak', 'save-history']) {
   byId(id).addEventListener('change', (event) => {
-    const value = id === 'autospeak' ? event.target.checked : event.target.value;
+    const value = id === 'autospeak' || id === 'save-history' ? event.target.checked : event.target.value;
+    const key = id === 'save-history' ? 'saveHistory' : id;
     if (id === 'voice' || id === 'accent' || id === 'gender') output.stop();
     const next = id === 'accent' || id === 'gender'
-      ? { ...profile, [id]: value, voice: '' } : { ...profile, [id]: value };
+      ? { ...profile, [key]: value, voice: '' } : { ...profile, [key]: value };
     if (!updateProfile(next, 'settings-note')) renderProfile();
   });
 }

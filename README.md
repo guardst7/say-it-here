@@ -6,6 +6,8 @@ An installable, offline-capable Type & Speak web app for nearby conversations. T
 
 Tap **Edit** beside Quick Replies, Favorites, Urgent Messages, What I Need, or Questions and Choices. The editor opens over that list, and Done returns to the same screen. Add, edit, and remove phrases on the device. A new or edited phrase uses the device voice for speech. Download a backup from Settings to move your boards and favorites to another device.
 
+History beside **Your message** retains typed composer messages used with Speak or Show when **Save message history** is enabled in Settings. Records stay in this browser's local storage, work offline, and are not included in backups. History can be searched, filtered, and deleted. Recording is enabled by default; drafts and phrase-board selections are not recorded. See the [Message History V1 design](docs/FEATURE_DESIGN_MESSAGE_HISTORY.md).
+
 ## Run locally
 
 Use Node 22 or later. Run `npm ci`, then `npm start` and open the printed localhost URL. Run `npx playwright install chromium` if you do not have a local Chrome installation. Run `npm run check` to build and run automated checks. Set `SAYIT_BROWSER_CHANNEL=chrome` to use installed Chrome for browser tests.

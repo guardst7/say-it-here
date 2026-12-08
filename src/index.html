@@ -38,7 +38,7 @@
     </div>
     <div class="talk-layout">
       <section class="panel composer" aria-labelledby="composer-label">
-        <label class="section-title" for="draft" id="composer-label">Your message</label>
+        <div class="section-heading"><label class="section-title" for="draft" id="composer-label">Your message</label><button class="text-button" id="open-history" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5m4-1v5l3 2"/></svg>History</button></div>
         <textarea id="draft" maxlength="1000" rows="4" placeholder="Type what you want to say…" autocomplete="off" spellcheck="false" autocapitalize="sentences"></textarea>
         <div class="composer-utilities">
           <span id="draft-count" aria-hidden="true">0 / 1000</span>
@@ -127,6 +127,8 @@
           <input id="backup-file" type="file" accept=".json,application/json" hidden>
         </div>
         <p id="backup-note" class="notice" hidden></p>
+        <label class="check"><input id="save-history" type="checkbox"> Save message history</label>
+        <p class="muted">When enabled, typed messages used with Speak or Show are retained locally on this device. History is not included in backups.</p>
       </section>
     </div>
   </section>
@@ -159,6 +161,23 @@
     <p id="phrase-note" class="notice" role="status" hidden></p>
     <div class="actions"><button type="button" class="quiet" id="cancel-phrase">Cancel</button><button class="primary" type="submit">Save phrase</button></div>
   </form>
+</dialog>
+<dialog id="history-dialog" class="history-dialog" aria-labelledby="history-title">
+  <header class="editor-heading"><h2 id="history-title" tabindex="-1">Message History</h2><button type="button" class="quiet" id="close-history">Close</button></header>
+  <div class="history-controls">
+    <div class="segments" role="group" aria-label="History view"><button type="button" data-history-view="unique" aria-pressed="true">Unique Messages</button><button type="button" data-history-view="all" aria-pressed="false">All Records</button></div>
+    <label for="history-search">Search messages</label><input id="history-search" type="search" autocomplete="off">
+    <div class="actions"><button type="button" class="secondary" id="toggle-date-filter">Date Filter</button><button type="button" class="quiet" id="clear-history">Clear History</button></div>
+    <div id="date-filter-panel" class="date-filter" hidden>
+      <label for="date-range">Date range</label><select id="date-range"><option value="all">All dates</option><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="custom">Custom date range</option></select>
+      <div id="custom-dates" class="date-fields" hidden><div><label for="date-start">From</label><input type="date" id="date-start"></div><div><label for="date-end">To</label><input type="date" id="date-end"></div></div>
+      <div class="actions"><button type="button" class="quiet" id="reset-dates">Reset</button><button type="button" class="primary" id="apply-dates">Apply</button></div>
+    </div>
+  </div>
+  <p id="history-status" class="notice" role="status" hidden></p>
+  <div id="history-results" class="history-results" aria-live="polite"></div>
+  <p id="history-empty" class="muted" hidden>No matching messages.</p>
+  <div class="actions history-done"><button type="button" class="primary" id="done-history">Done</button></div>
 </dialog>
 <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-description">
   <h2 id="confirm-title"></h2><p id="confirm-description"></p>
